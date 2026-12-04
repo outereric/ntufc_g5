@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local TEJ data exports
+/data/*
+!/data/.gitignore

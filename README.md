@@ -10,4 +10,4 @@ This project will test whether combining monthly revenue surprises and instituti
 - `src/`: Reusable code for data preparation, signal construction, and backtesting.
 - `notebooks/`: Exploratory analysis and result notebooks.
 
-TEJ data and API credentials are not included. Use your own authorized TEJ access. The backtest specification is still being developed.
+TEJ data and API credentials are not included.

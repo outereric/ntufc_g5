@@ -1,0 +1,3 @@
+# Keep local TEJ exports and credentials out of Git.
+*
+!.gitignore

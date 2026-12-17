@@ -1,6 +1,5 @@
-"""Run the notebook's Python scripts from local inputs."""
+"""Run the analysis and backtest scripts from local inputs."""
 import argparse
-import json
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -9,7 +8,6 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = ROOT / "notebooks" / "ntufc5_mediation_colab.ipynb"
 INPUT_FILES = (
     "parquet/month_rev.parquet",
     "parquet/insti_invest.parquet",
@@ -19,27 +17,13 @@ INPUT_FILES = (
     "external/riskfree_monthly.csv",
 )
 ANALYSIS = (
-    "build_pre_extra.py", "analyze_v2.py", "analyze_v2c.py", "summarize_final.py",
+    "build_pre_extra.py",
+    "analyze_v2.py",
+    "analyze_v2c.py",
+    "summarize_final.py",
+    "event_plots_v2.py",
+    "figures_v2.py",
 )
-
-
-def extract_scripts(notebook, work, names):
-    scripts = {}
-    for cell in json.loads(notebook.read_text(encoding="utf-8"))["cells"]:
-        if cell["cell_type"] != "code":
-            continue
-        header, _, body = "".join(cell["source"]).partition("\n")
-        if header in {f"%%writefile {name}" for name in names}:
-            name = header.split()[1]
-            if name in scripts:
-                raise ValueError(f"Duplicate notebook cell for {name}")
-            scripts[name] = body
-    missing = set(names) - scripts.keys()
-    if missing:
-        raise ValueError(f"Missing notebook scripts: {', '.join(sorted(missing))}")
-    for name, source in scripts.items():
-        compile(source, name, "exec")
-        (work / name).write_text(source, encoding="utf-8")
 
 
 def main():
@@ -78,12 +62,10 @@ def main():
 
     steps = ["build_panel_v2.py"]
     if args.full:
-        notebook_steps = (*ANALYSIS, "event_plots_v2.py", "figures_v2.py")
-        extract_scripts(NOTEBOOK, work, notebook_steps)
-        steps.extend(notebook_steps)
-    for name in ("medlib.py", "build_panel_v2.py", "backtest.py"):
-        copyfile(ROOT / "src" / name, work / name)
+        steps.extend(ANALYSIS)
     steps.append("backtest.py")
+    for name in ("medlib.py", *steps):
+        copyfile(ROOT / "src" / name, work / name)
     env = dict(os.environ, NTUFC5_DATA=str(inputs))
     env.setdefault("MPLCONFIGDIR", str(work / "matplotlib"))
     for name in steps:

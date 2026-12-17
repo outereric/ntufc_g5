@@ -21,23 +21,13 @@ S5  多空：多 X ≥ 1、空 X ≤ −1，進出場同 S1（台股放空受限
 """
 import os
 import warnings
+from dataclasses import dataclass
+from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
 import statsmodels.api as sm
-
-warnings.filterwarnings("ignore")
-plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Microsoft YaHei", "Noto Sans CJK TC", "Noto Sans CJK JP",
-                                   "SimHei", "Heiti TC", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.environ.get("NTUFC5_DATA", os.path.join(HERE, "..", "ntufc5_data"))
-OUT = os.path.join(HERE, "out")
 
 PX_START = "20110101"            # 與 build_panel_v2.py 相同，事件表的 i1/inx 才對得上
 CODE_RE = r"[1-9]\d{3}"
@@ -46,89 +36,105 @@ FEE, TAX = 0.001425, 0.003
 BUY_C, SELL_C = FEE, FEE + TAX   # 單邊成本
 THR, HOLD = 1.0, 20
 PERIODS = {"IS": ("2013-01-01", "2020-12-31"), "OOS": ("2021-01-01", "2099-12-31"), "FULL": ("2013-01-01", "2099-12-31")}
-RNG = np.random.default_rng(20261211)
+
+
+@dataclass(frozen=True)
+class BacktestInputs:
+    events: pd.DataFrame
+    calendar: pd.DatetimeIndex
+    open_prices: np.ndarray
+    close_prices: np.ndarray
+    close_returns: np.ndarray
+    intraday_returns: np.ndarray
+    limit_open: np.ndarray
+    risk_free: np.ndarray
+    market_returns: np.ndarray
 
 
 def log(*a):
     print(*a, flush=True)
 
 
-# ---------------------------------------------------------------- 股價（與 build_panel_v2.py 同樣的篩選與日曆）
-px = ds.dataset(os.path.join(DATA, "adj_price.parquet")).to_table(
-    columns=["公司簡稱", "年月日", "開盤價(元)", "收盤價(元)", "市值(百萬元)", "市場別", "TSE 產業別"],
-    filter=ds.field("年月日") >= PX_START).to_pandas()
-px = px[px["公司簡稱"].str.fullmatch(CODE_RE)]
-px = px[px["市場別"].isin(["TSE", "OTC"])]
-px["date"] = pd.to_datetime(px["年月日"], format="%Y%m%d")
-px = px.drop(columns="年月日").rename(columns={"公司簡稱": "code"})
-cal = pd.DatetimeIndex(np.sort(px["date"].unique()))
-codes = np.sort(px["code"].unique())
-T, N = len(cal), len(codes)
-log("calendar", cal[0].date(), cal[-1].date(), T, "days,", N, "codes")
+def load_inputs(data_dir, out_dir):
+    """Load the event panel and the market data used to simulate fills and returns."""
+    # ---------------------------------------------------------------- 股價（與 build_panel_v2.py 同樣的篩選與日曆）
+    px = ds.dataset(os.path.join(data_dir, "adj_price.parquet")).to_table(
+        columns=["公司簡稱", "年月日", "開盤價(元)", "收盤價(元)", "市值(百萬元)", "市場別", "TSE 產業別"],
+        filter=ds.field("年月日") >= PX_START).to_pandas()
+    px = px[px["公司簡稱"].str.fullmatch(CODE_RE)]
+    px = px[px["市場別"].isin(["TSE", "OTC"])]
+    px["date"] = pd.to_datetime(px["年月日"], format="%Y%m%d")
+    px = px.drop(columns="年月日").rename(columns={"公司簡稱": "code"})
+    cal = pd.DatetimeIndex(np.sort(px["date"].unique()))
+    codes = np.sort(px["code"].unique())
+    T, N = len(cal), len(codes)
+    log("calendar", cal[0].date(), cal[-1].date(), T, "days,", N, "codes")
 
 
-def wide(col):
-    w = px.drop_duplicates(["date", "code"], keep="last").pivot(index="date", columns="code", values=col)
-    return w.reindex(index=cal, columns=codes).astype("float32")
+    def wide(col):
+        w = px.drop_duplicates(["date", "code"], keep="last").pivot(index="date", columns="code", values=col)
+        return w.reindex(index=cal, columns=codes).astype("float32")
 
 
-O = wide("開盤價(元)")
-C = wide("收盤價(元)")
-MC = wide("市值(百萬元)")
-fin_codes = set(px.loc[px["TSE 產業別"].isin(EXCL_IND), "code"].unique())
-del px
-O = O.where(O > 0)
-C = C.where(C > 0)
-Cf = C.ffill()                                   # 停牌／下市後價格延續 → 報酬 0（下市＝以最後收盤出場）
-Oa, Ca = O.to_numpy(), Cf.to_numpy()
-R_cc = (Cf / Cf.shift(1) - 1).to_numpy()         # 收盤 → 收盤
-R_oc = (Cf / O - 1).to_numpy()                   # 進場日：開盤 → 收盤
-R_cc = np.nan_to_num(R_cc, nan=0.0)
-R_oc = np.nan_to_num(R_oc, nan=0.0)
-MCprev = MC.shift(1).ffill().to_numpy()
+    O = wide("開盤價(元)")
+    C = wide("收盤價(元)")
+    fin_codes = set(px.loc[px["TSE 產業別"].isin(EXCL_IND), "code"].unique())
+    del px
+    O = O.where(O > 0)
+    C = C.where(C > 0)
+    Cf = C.ffill()                                   # 停牌／下市後價格延續 → 報酬 0（下市＝以最後收盤出場）
+    Oa, Ca = O.to_numpy(), Cf.to_numpy()
+    R_cc = (Cf / Cf.shift(1) - 1).to_numpy()         # 收盤 → 收盤
+    R_oc = (Cf / O - 1).to_numpy()                   # 進場日：開盤 → 收盤
+    R_cc = np.nan_to_num(R_cc, nan=0.0)
+    R_oc = np.nan_to_num(R_oc, nan=0.0)
 
-# 基準：與 build_panel_v2.py 的 mkt_ret 相同定義
-R1 = (C / Cf.shift(1) - 1)
-R1 = R1.where(R1.abs() < 0.5)
-nonfin = [c not in fin_codes for c in codes]
-mkt = R1.loc[:, nonfin].mean(axis=1).fillna(0).to_numpy()
-del R1, C, MC
+    # 基準：與 build_panel_v2.py 的 mkt_ret 相同定義
+    R1 = (C / Cf.shift(1) - 1)
+    R1 = R1.where(R1.abs() < 0.5)
+    nonfin = [c not in fin_codes for c in codes]
+    mkt = R1.loc[:, nonfin].mean(axis=1).fillna(0).to_numpy()
+    del R1, C
 
-lim_thr = np.where(cal < pd.Timestamp("2015-06-01"), 0.065, 0.095)
-gap_up = Oa / np.vstack([np.full((1, N), np.nan), Ca[:-1]]) - 1   # 開盤相對前一日收盤
-LIM_OPEN = gap_up >= lim_thr[:, None]            # 開盤已漲停 → 買不到
+    lim_thr = np.where(cal < pd.Timestamp("2015-06-01"), 0.065, 0.095)
+    gap_up = Oa / np.vstack([np.full((1, N), np.nan), Ca[:-1]]) - 1   # 開盤相對前一日收盤
+    LIM_OPEN = gap_up >= lim_thr[:, None]            # 開盤已漲停 → 買不到
 
-rf = pd.read_csv(os.path.join(DATA, "riskfree_monthly.csv"))
-rf["ym"] = pd.to_datetime(rf["ym"]).dt.to_period("M")
-rf_d = pd.Series(cal.to_period("M")).map(rf.set_index("ym")["rf_monthly"]).ffill().to_numpy() / 21.0
+    rf = pd.read_csv(os.path.join(data_dir, "riskfree_monthly.csv"))
+    rf["ym"] = pd.to_datetime(rf["ym"]).dt.to_period("M")
+    rf_d = pd.Series(cal.to_period("M")).map(rf.set_index("ym")["rf_monthly"]).ffill().to_numpy() / 21.0
 
-# ---------------------------------------------------------------- 事件
-ev = pd.read_parquet(os.path.join(OUT, "events_v2.parquet"),
-                     columns=["code", "ym", "A", "A_next", "i1", "X", "Mmin_post", "Y_P"])
-col_ix = {c: k for k, c in enumerate(codes)}
-ev["j"] = ev["code"].map(col_ix)
-ev = ev[ev["j"].notna() & ev["X"].notna()].copy()
-ev["j"] = ev["j"].astype(int)
-# 確認日曆與 build_panel 一致：d1 = 公布日之後第一個交易日
-ok = ev["i1"] < T
-assert (cal[ev.loc[ok, "i1"].to_numpy()] > ev.loc[ok, "A"].to_numpy()).all()
-assert (cal[ev.loc[ok, "i1"].to_numpy() - 1] <= ev.loc[ok, "A"].to_numpy()).all()
-# 下一次公布前最後一個交易日（與 build_panel_v2.py 的 inx 同定義；事件表沒有存這欄）
-nA = ev["A_next"].to_numpy()
-cal_np = cal.to_numpy()
-ev["inx"] = np.where(pd.isna(nA), 10 ** 9,
-                     np.searchsorted(cal_np, np.where(pd.isna(nA), cal_np[-1], nA), side="left") - 1)
-log("events with X:", len(ev))
+    # ---------------------------------------------------------------- 事件
+    ev = pd.read_parquet(os.path.join(out_dir, "events_v2.parquet"),
+                         columns=["code", "ym", "A", "A_next", "i1", "X", "Mmin_post", "Y_P"])
+    col_ix = {c: k for k, c in enumerate(codes)}
+    ev["j"] = ev["code"].map(col_ix)
+    ev = ev[ev["j"].notna() & ev["X"].notna()].copy()
+    ev["j"] = ev["j"].astype(int)
+    # 確認日曆與 build_panel 一致：d1 = 公布日之後第一個交易日
+    ok = ev["i1"] < T
+    assert (cal[ev.loc[ok, "i1"].to_numpy()] > ev.loc[ok, "A"].to_numpy()).all()
+    assert (cal[ev.loc[ok, "i1"].to_numpy() - 1] <= ev.loc[ok, "A"].to_numpy()).all()
+    # 下一次公布前最後一個交易日（與 build_panel_v2.py 的 inx 同定義；事件表沒有存這欄）
+    nA = ev["A_next"].to_numpy()
+    cal_np = cal.to_numpy()
+    ev["inx"] = np.where(pd.isna(nA), 10 ** 9,
+                         np.searchsorted(cal_np, np.where(pd.isna(nA), cal_np[-1], nA), side="left") - 1)
+    log("events with X:", len(ev))
 
-# 上個營收月 X 的第 80 百分位（S1p）
-q80 = ev.groupby("ym")["X"].quantile(0.8)
-prev_ym = (pd.PeriodIndex(ev["ym"], freq="M") - 1).strftime("%Y%m")
-ev["thr_p80"] = q80.reindex(prev_ym).to_numpy()
+    # 上個營收月 X 的第 80 百分位（S1p）
+    q80 = ev.groupby("ym")["X"].quantile(0.8)
+    prev_ym = (pd.PeriodIndex(ev["ym"], freq="M") - 1).strftime("%Y%m")
+    ev["thr_p80"] = q80.reindex(prev_ym).to_numpy()
+
+    return BacktestInputs(ev, cal, Oa, Ca, R_cc, R_oc, LIM_OPEN, rf_d, mkt)
 
 
-def make_trades(mask, entry_off, exit_off, cap_next):
+def make_trades(inputs, mask, entry_off, exit_off, cap_next):
     """回傳交易表：j、進場列 e、出場列 x（含）。"""
-    d = ev[mask]
+    T = len(inputs.calendar)
+    Oa, Ca = inputs.open_prices, inputs.close_prices
+    d = inputs.events[mask]
     e = d["i1"].to_numpy() + entry_off
     x = d["i1"].to_numpy() + exit_off
     if cap_next:
@@ -138,14 +144,15 @@ def make_trades(mask, entry_off, exit_off, cap_next):
     keep = (e < T) & (x >= e)
     t = pd.DataFrame({"j": j[keep], "e": e[keep], "x": x[keep], "Y_P": d["Y_P"].to_numpy()[keep]})
     t = t[np.isfinite(Oa[t["e"], t["j"]])]                       # 進場日沒有開盤價 → 無法成交
-    t["limit_open"] = LIM_OPEN[t["e"], t["j"]]
+    t["limit_open"] = inputs.limit_open[t["e"], t["j"]]
     t["ret"] = Ca[t["x"], t["j"]] / Oa[t["e"], t["j"]] - 1      # 買進持有的單筆報酬
     return t
 
 
-def _sim(tr, K, with_cost):
+def _sim(inputs, tr, K, with_cost):
     """逐日模擬：進場時每筆配 NAV/K 的資金（現金不足就按比例縮小、不加槓桿），之後買進持有、不再平衡；
     出場日收盤賣出；閒置現金賺無風險利率。"""
+    T = len(inputs.calendar)
     e, x, j = tr["e"].to_numpy(), tr["x"].to_numpy(), tr["j"].to_numpy()
     n = len(tr)
     by_e = pd.Series(np.arange(n)).groupby(e).apply(np.asarray).to_dict()
@@ -156,7 +163,7 @@ def _sim(tr, K, with_cost):
     cash, nav_prev = 1.0, 1.0
     ret, turn, nh, inv = (np.zeros(T) for _ in range(4))
     for t in range(T):
-        cash *= 1 + rf_d[t]
+        cash *= 1 + inputs.risk_free[t]
         buys = 0.0
         new = by_e.get(t)
         if new is not None:
@@ -171,7 +178,7 @@ def _sim(tr, K, with_cost):
         ids = np.flatnonzero(active)
         if len(ids):
             isnew = e[ids] == t
-            r = np.where(isnew, R_oc[t, j[ids]], R_cc[t, j[ids]])
+            r = np.where(isnew, inputs.intraday_returns[t, j[ids]], inputs.close_returns[t, j[ids]])
             val[ids] *= 1 + r
         sells = 0.0
         out = by_x.get(t)
@@ -190,18 +197,19 @@ def _sim(tr, K, with_cost):
     return ret, turn, nh, inv
 
 
-def portfolio(tr):
+def portfolio(inputs, tr):
     """實務版組合：固定資金切片、買進持有。切片數 K = 過去一年（不含當天）平均同時持股數，只用過去資訊。"""
     tr = tr[~tr["limit_open"]].reset_index(drop=True)
+    T = len(inputs.calendar)
     cnt = np.zeros(T + 1)
     np.add.at(cnt, tr["e"].to_numpy(), 1)
     np.add.at(cnt, tr["x"].to_numpy() + 1, -1)
     cnt = pd.Series(np.cumsum(cnt)[:T])
     K = cnt.where(cnt > 0).rolling(252, min_periods=20).mean().shift(1)
     K = K.bfill().clip(lower=10).to_numpy()            # 最初一年沒有歷史：用第一個可得值（只影響 2013 年初）
-    g, turn, nh, inv = _sim(tr, K, False)
-    nt, _, _, _ = _sim(tr, K, True)
-    return pd.DataFrame({"gross": g, "cost": g - nt, "turnover": turn, "n_hold": nh, "invested": inv}, index=cal)
+    g, turn, nh, inv = _sim(inputs, tr, K, False)
+    nt, _, _, _ = _sim(inputs, tr, K, True)
+    return pd.DataFrame({"gross": g, "cost": g - nt, "turnover": turn, "n_hold": nh, "invested": inv}, index=inputs.calendar)
 
 
 def nw_reg(y, x=None, lag=5):
@@ -229,7 +237,8 @@ def stats_of(r, rf_, mk, turnover, n_hold, invested, trades=None):
     return out
 
 
-def run_period_stats(name, pf, trades, weight):
+def run_period_stats(inputs, name, pf, trades, weight):
+    cal, rf_d, mkt = inputs.calendar, inputs.risk_free, inputs.market_returns
     rows = []
     for pn, (a, b) in PERIODS.items():
         m = (cal >= a) & (cal <= b)
@@ -249,132 +258,187 @@ def run_period_stats(name, pf, trades, weight):
     return rows
 
 
-# ---------------------------------------------------------------- 策略
-X, Mm = ev["X"], ev["Mmin_post"]
-SPEC = {
-    "S1_d1_X>=1":        (X >= THR, 0, HOLD - 1, True),
-    "S1p_d1_X>=prevP80": (X >= ev["thr_p80"], 0, HOLD - 1, True),
-    "S2_d6_X>=1":        (X >= THR, 5, 24, False),
-    "S3_d6_X>=1_M>0":    ((X >= THR) & (Mm > 0), 5, 24, False),
-    "S4_d6_X>=1_M<=0":   ((X >= THR) & (Mm <= 0), 5, 24, False),
-}
-rows, daily, TR = [], {}, {}
-for name, (mask, eo, xo, cap) in SPEC.items():
-    tr = make_trades(mask.to_numpy(), eo, xo, cap)
-    TR[name] = tr
-    pf = portfolio(tr)
-    daily[f"{name}|ew"] = pf
-    rows += run_period_stats(name, pf, tr, "ew")
-    log(name, "trades", len(tr), "limit-up skipped", int(tr["limit_open"].sum()))
+def strategy_rules(events):
+    """Return the entry mask and session offsets for each long-only strategy."""
+    X, Mm = events["X"], events["Mmin_post"]
+    return {
+        "S1_d1_X>=1":        (X >= THR, 0, HOLD - 1, True),
+        "S1p_d1_X>=prevP80": (X >= events["thr_p80"], 0, HOLD - 1, True),
+        "S2_d6_X>=1":        (X >= THR, 5, 24, False),
+        "S3_d6_X>=1_M>0":    ((X >= THR) & (Mm > 0), 5, 24, False),
+        "S4_d6_X>=1_M<=0":   ((X >= THR) & (Mm <= 0), 5, 24, False),
+    }
 
-# S5 多空
-tr_s = make_trades((X <= -THR).to_numpy(), 0, HOLD - 1, True)
-L_, S_ = daily["S1_d1_X>=1|ew"], portfolio(tr_s)
-pf = pd.DataFrame({"gross": L_["gross"] - S_["gross"] + rf_d, "cost": L_["cost"] + S_["cost"],   # 超額＝多方超額−空方超額
-                   "turnover": L_["turnover"] + S_["turnover"], "n_hold": L_["n_hold"] + S_["n_hold"],
-                   "invested": L_["invested"] + S_["invested"]})
-daily["S5_longshort|ew"] = pf
-rows += run_period_stats("S5_longshort", pf, None, "ew")
 
-# 健全性：同月內打亂 X 的隨機訊號
-Xr = ev.groupby("ym")["X"].transform(lambda s: pd.Series(RNG.permutation(s.to_numpy()), index=s.index))
-tr_r = make_trades((Xr >= THR).to_numpy(), 0, HOLD - 1, True)
-pf = portfolio(tr_r)
-daily["S1_random|ew"] = pf
-rows += run_period_stats("S1_random", pf, tr_r, "ew")
+def build_trades(inputs, rules):
+    trades = {}
+    for name, (mask, entry, exit_, cap_next) in rules.items():
+        tr = make_trades(inputs, mask.to_numpy(), entry, exit_, cap_next)
+        trades[name] = tr
+        log(name, "trades", len(tr), "limit-up skipped", int(tr["limit_open"].sum()))
 
-# 基準
-bm = pd.DataFrame({"gross": mkt, "cost": 0.0, "turnover": 0.0, "n_hold": 0, "invested": 1.0}, index=cal)
-daily["benchmark|ew"] = bm
-rows += run_period_stats("benchmark_EW_universe", bm, None, "ew")
+    events = inputs.events
+    trades["S5_longshort"] = make_trades(inputs, (events["X"] <= -THR).to_numpy(), 0, HOLD - 1, True)
+    rng = np.random.default_rng(20261211)
+    shuffled = events.groupby("ym")["X"].transform(
+        lambda s: pd.Series(rng.permutation(s.to_numpy()), index=s.index)
+    )
+    trades["S1_random"] = make_trades(inputs, (shuffled >= THR).to_numpy(), 0, HOLD - 1, True)
+    return trades
 
-summ = pd.DataFrame(rows)
-summ.to_csv(os.path.join(OUT, "bt_summary.csv"), index=False, encoding="utf-8-sig")
 
-# ---------------------------------------------------------------- 驗證
-t2 = TR["S2_d6_X>=1"]
-v = t2[np.isfinite(t2["Y_P"]) & (t2["x"] < T - 1)]
-gap = np.abs(v["ret"] - v["Y_P"]).max()
-log(f"[check] S2 單筆報酬 vs 事件表 Y_P：最大差距 {gap:.2e}（n={len(v)}）")
-assert gap < 1e-5
+def combine_portfolios(inputs, portfolios):
+    """Add the long-short comparison and the equal-weight benchmark."""
+    daily = {f"{name}|ew": pf for name, pf in portfolios.items()}
+    long, short = portfolios["S1_d1_X>=1"], portfolios["S5_longshort"]
+    daily["S5_longshort|ew"] = pd.DataFrame({
+        "gross": long["gross"] - short["gross"] + inputs.risk_free,
+        "cost": long["cost"] + short["cost"],
+        "turnover": long["turnover"] + short["turnover"],
+        "n_hold": long["n_hold"] + short["n_hold"],
+        "invested": long["invested"] + short["invested"],
+    })
+    daily["benchmark|ew"] = pd.DataFrame({
+        "gross": inputs.market_returns, "cost": 0.0, "turnover": 0.0, "n_hold": 0, "invested": 1.0,
+    }, index=inputs.calendar)
+    return daily
 
-# 每年報酬（扣成本、等權）
-yr = {}
-for k in ("S1_d1_X>=1|ew", "S2_d6_X>=1|ew", "S3_d6_X>=1_M>0|ew", "S4_d6_X>=1_M<=0|ew", "S5_longshort|ew",
-          "benchmark|ew"):
-    pf = daily[k]
-    r = (pf["gross"] - pf["cost"])
-    r = r[r.index >= "2013-01-01"]
-    yr[k.split("|")[0]] = (1 + r).groupby(r.index.year).prod() - 1
-yearly = pd.DataFrame(yr)
-yearly.to_csv(os.path.join(OUT, "bt_yearly.csv"), encoding="utf-8-sig")
 
-dl = pd.concat({k: v[["gross", "cost", "turnover", "n_hold", "invested"]] for k, v in daily.items()}, axis=1)
-dl = dl[dl.index >= "2013-01-01"]
-dl.columns = ["|".join(c) for c in dl.columns]
-dl.to_parquet(os.path.join(OUT, "bt_daily.parquet"))
+def write_results(inputs, trades, daily, out_dir):
+    """Check the event returns and save the tables and figures."""
+    cal, rf_d = inputs.calendar, inputs.risk_free
+    rows = []
+    for key, pf in daily.items():
+        name = key.removesuffix("|ew")
+        tr = trades.get(name) if name != "S5_longshort" else None
+        if name == "benchmark":
+            name = "benchmark_EW_universe"
+        rows.extend(run_period_stats(inputs, name, pf, tr, "ew"))
+    summ = pd.DataFrame(rows)
+    summ.to_csv(os.path.join(out_dir, "bt_summary.csv"), index=False, encoding="utf-8-sig")
 
-# ---------------------------------------------------------------- 敏感度（S1：門檻 × 持有期，扣成本 Sharpe）
-sens = []
-for thr in (0.5, 1.0, 1.5, 2.0):
-    for hold in (5, 10, 20, 40):
-        tr = make_trades((X >= thr).to_numpy(), 0, hold - 1, True)
-        pf = portfolio(tr)
-        for pn in ("IS", "OOS"):
-            a, b = PERIODS[pn]
-            m = (cal >= a) & (cal <= b)
-            r = (pf["gross"] - pf["cost"]).to_numpy()[m]
-            ex = r - rf_d[m]
-            sens.append(dict(thr=thr, hold=hold, period=pn, sharpe_net=ex.mean() / ex.std() * np.sqrt(252),
-                             ann_ret_net=np.prod(1 + r) ** (252 / len(r)) - 1))
-sens = pd.DataFrame(sens)
-sens.to_csv(os.path.join(OUT, "bt_sensitivity.csv"), index=False, encoding="utf-8-sig")
+    # ---------------------------------------------------------------- 驗證
+    t2 = trades["S2_d6_X>=1"]
+    v = t2[np.isfinite(t2["Y_P"]) & (t2["x"] < len(cal) - 1)]
+    gap = np.abs(v["ret"] - v["Y_P"]).max()
+    log(f"[check] S2 單筆報酬 vs 事件表 Y_P：最大差距 {gap:.2e}（n={len(v)}）")
+    assert gap < 1e-5
 
-# ---------------------------------------------------------------- 圖
-show = [("S1_d1_X>=1|ew", "S1 營收驚喜（d1 進場）", "#1d4ed8"), ("S2_d6_X>=1|ew", "S2 d6 進場（統計窗口）", "#7c3aed"),
-        ("S3_d6_X>=1_M>0|ew", "S3 驚喜＋法人同步買超", "#059669"), ("S4_d6_X>=1_M<=0|ew", "S4 驚喜、法人未同步", "#d97706"),
-        ("benchmark|ew", "基準：股票池等權", "#6b7280")]
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 8), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
-for k, lab, col in show:
-    pf = daily[k]
-    r = (pf["gross"] - pf["cost"])
-    r = r[r.index >= "2013-01-01"]
-    eq = (1 + r).cumprod()
-    ax1.plot(eq.index, eq, label=lab, color=col, lw=1.6 if k.startswith("S1") else 1.1)
-    if k.startswith(("S1", "benchmark")):
-        ax2.plot(eq.index, eq / eq.cummax() - 1, color=col, lw=1)
-for ax in (ax1, ax2):
-    ax.axvline(pd.Timestamp("2021-01-01"), color="#dc2626", ls="--", lw=1)
-ax1.set_yscale("log")
-ax1.set_ylabel("淨值（扣成本，對數）")
-ax1.legend(fontsize=9, loc="upper left")
-ax1.set_title("營收驚喜策略權益曲線（等權、扣交易成本）；紅虛線左＝樣本內 2013–2020，右＝樣本外", fontsize=11)
-ax2.set_ylabel("回撤")
-fig.tight_layout()
-fig.savefig(os.path.join(OUT, "fig_equity.png"), dpi=130)
+    # 每年報酬（扣成本、等權）
+    yr = {}
+    for k in ("S1_d1_X>=1|ew", "S2_d6_X>=1|ew", "S3_d6_X>=1_M>0|ew", "S4_d6_X>=1_M<=0|ew", "S5_longshort|ew",
+              "benchmark|ew"):
+        pf = daily[k]
+        r = (pf["gross"] - pf["cost"])
+        r = r[r.index >= "2013-01-01"]
+        yr[k.split("|")[0]] = (1 + r).groupby(r.index.year).prod() - 1
+    yearly = pd.DataFrame(yr)
+    yearly.to_csv(os.path.join(out_dir, "bt_yearly.csv"), encoding="utf-8-sig")
 
-fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-for ax, pn in zip(axes, ("IS", "OOS")):
-    h = sens[sens["period"] == pn].pivot(index="thr", columns="hold", values="sharpe_net")
-    im = ax.imshow(h.to_numpy(), cmap="RdYlGn", vmin=-1, vmax=2, aspect="auto")
-    ax.set_xticks(range(h.shape[1]), h.columns)
-    ax.set_yticks(range(h.shape[0]), [f"X ≥ {v}" for v in h.index])
-    for (a, b), val in np.ndenumerate(h.to_numpy()):
-        ax.text(b, a, f"{val:.2f}", ha="center", va="center", fontsize=10)
-    ax.set_xlabel("持有交易日")
-    ax.set_title(f"S1 扣成本 Sharpe｜{'樣本內 2013–2020' if pn == 'IS' else '樣本外 2021–'}", fontsize=11)
-fig.colorbar(im, ax=axes, shrink=0.8)
-fig.savefig(os.path.join(OUT, "fig_bt_sensitivity.png"), dpi=130, bbox_inches="tight")
+    dl = pd.concat({k: v[["gross", "cost", "turnover", "n_hold", "invested"]] for k, v in daily.items()}, axis=1)
+    dl = dl[dl.index >= "2013-01-01"]
+    dl.columns = ["|".join(c) for c in dl.columns]
+    dl.to_parquet(os.path.join(out_dir, "bt_daily.parquet"))
 
-# ---------------------------------------------------------------- 摘要
-pd.set_option("display.width", 220)
-pd.set_option("display.max_columns", 30)
-cols = ["strategy", "period", "cost", "ann_ret", "ann_vol", "sharpe", "mdd", "alpha_ann", "alpha_t", "beta",
-        "turnover_ann", "avg_hold", "invested", "win_rate", "avg_trade"]
-v = summ[(summ["weight"] == "ew") & (summ["period"] != "FULL")][cols].copy()
-for c in ("ann_ret", "ann_vol", "mdd", "alpha_ann", "invested", "win_rate", "avg_trade"):
-    v[c] = (v[c] * 100).round(2)
-print(v.round(2).to_string(index=False))
-print("\n每年報酬（扣成本、等權，%）")
-print((yearly * 100).round(1).to_string())
-print("done")
+    # ---------------------------------------------------------------- 敏感度（S1：門檻 × 持有期，扣成本 Sharpe）
+    sens = []
+    for thr in (0.5, 1.0, 1.5, 2.0):
+        for hold in (5, 10, 20, 40):
+            tr = make_trades(inputs, (inputs.events["X"] >= thr).to_numpy(), 0, hold - 1, True)
+            pf = portfolio(inputs, tr)
+            for pn in ("IS", "OOS"):
+                a, b = PERIODS[pn]
+                m = (cal >= a) & (cal <= b)
+                r = (pf["gross"] - pf["cost"]).to_numpy()[m]
+                ex = r - rf_d[m]
+                sens.append(dict(thr=thr, hold=hold, period=pn, sharpe_net=ex.mean() / ex.std() * np.sqrt(252),
+                                 ann_ret_net=np.prod(1 + r) ** (252 / len(r)) - 1))
+    sens = pd.DataFrame(sens)
+    sens.to_csv(os.path.join(out_dir, "bt_sensitivity.csv"), index=False, encoding="utf-8-sig")
+    plot_results(daily, sens, out_dir)
+    return summ, yearly
+
+
+def plot_results(daily, sens, out_dir):
+    import matplotlib.pyplot as plt
+
+    # Use the same rendering settings in the notebook and CLI.
+    settings = dict(plt.rcParamsDefault)
+    settings.pop("backend")
+    settings.update({
+        "font.sans-serif": ["Microsoft JhengHei", "Microsoft YaHei", "Noto Sans CJK TC", "Noto Sans CJK JP",
+                            "SimHei", "Heiti TC", "Arial Unicode MS"],
+        "axes.unicode_minus": False,
+    })
+    with plt.rc_context(settings), warnings.catch_warnings():
+        warnings.filterwarnings("ignore")
+        show = [("S1_d1_X>=1|ew", "S1 營收驚喜（d1 進場）", "#1d4ed8"), ("S2_d6_X>=1|ew", "S2 d6 進場（統計窗口）", "#7c3aed"),
+                ("S3_d6_X>=1_M>0|ew", "S3 驚喜＋法人同步買超", "#059669"), ("S4_d6_X>=1_M<=0|ew", "S4 驚喜、法人未同步", "#d97706"),
+                ("benchmark|ew", "基準：股票池等權", "#6b7280")]
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 8), sharex=True, gridspec_kw={"height_ratios": [3, 1]})
+        for k, lab, col in show:
+            pf = daily[k]
+            r = (pf["gross"] - pf["cost"])
+            r = r[r.index >= "2013-01-01"]
+            eq = (1 + r).cumprod()
+            ax1.plot(eq.index, eq, label=lab, color=col, lw=1.6 if k.startswith("S1") else 1.1)
+            if k.startswith(("S1", "benchmark")):
+                ax2.plot(eq.index, eq / eq.cummax() - 1, color=col, lw=1)
+        for ax in (ax1, ax2):
+            ax.axvline(pd.Timestamp("2021-01-01"), color="#dc2626", ls="--", lw=1)
+        ax1.set_yscale("log")
+        ax1.set_ylabel("淨值（扣成本，對數）")
+        ax1.legend(fontsize=9, loc="upper left")
+        ax1.set_title("營收驚喜策略權益曲線（等權、扣交易成本）；紅虛線左＝樣本內 2013–2020，右＝樣本外", fontsize=11)
+        ax2.set_ylabel("回撤")
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_dir, "fig_equity.png"), dpi=130)
+        plt.close(fig)
+
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+        for ax, pn in zip(axes, ("IS", "OOS")):
+            h = sens[sens["period"] == pn].pivot(index="thr", columns="hold", values="sharpe_net")
+            im = ax.imshow(h.to_numpy(), cmap="RdYlGn", vmin=-1, vmax=2, aspect="auto")
+            ax.set_xticks(range(h.shape[1]), h.columns)
+            ax.set_yticks(range(h.shape[0]), [f"X ≥ {v}" for v in h.index])
+            for (a, b), val in np.ndenumerate(h.to_numpy()):
+                ax.text(b, a, f"{val:.2f}", ha="center", va="center", fontsize=10)
+            ax.set_xlabel("持有交易日")
+            ax.set_title(f"S1 扣成本 Sharpe｜{'樣本內 2013–2020' if pn == 'IS' else '樣本外 2021–'}", fontsize=11)
+        fig.colorbar(im, ax=axes, shrink=0.8)
+        fig.savefig(os.path.join(out_dir, "fig_bt_sensitivity.png"), dpi=130, bbox_inches="tight")
+        plt.close(fig)
+
+
+def format_summary(summ):
+    cols = ["strategy", "period", "cost", "ann_ret", "ann_vol", "sharpe", "mdd", "alpha_ann", "alpha_t", "beta",
+            "turnover_ann", "avg_hold", "invested", "win_rate", "avg_trade"]
+    v = summ[(summ["weight"] == "ew") & (summ["period"] != "FULL")][cols].copy()
+    for c in ("ann_ret", "ann_vol", "mdd", "alpha_ann", "invested", "win_rate", "avg_trade"):
+        v[c] = (v[c] * 100).round(2)
+    return v.round(2)
+
+
+def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    warnings.filterwarnings("ignore")
+    here = Path(__file__).resolve().parent
+    data_dir = os.environ.get("NTUFC5_DATA", here.parent / "ntufc5_data")
+    out_dir = here / "out"
+    inputs = load_inputs(data_dir, out_dir)
+    trades = build_trades(inputs, strategy_rules(inputs.events))
+    portfolios = {name: portfolio(inputs, tr) for name, tr in trades.items()}
+    daily = combine_portfolios(inputs, portfolios)
+    summary, yearly = write_results(inputs, trades, daily, out_dir)
+
+    with pd.option_context("display.width", 220, "display.max_columns", 30):
+        print(format_summary(summary).to_string(index=False))
+        print("\n每年報酬（扣成本、等權，%）")
+        print((yearly * 100).round(1).to_string())
+        print("done")
+
+
+if __name__ == "__main__":
+    main()

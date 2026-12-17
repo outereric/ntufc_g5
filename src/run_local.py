@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 import sys
 import tempfile
@@ -80,7 +81,8 @@ def main():
         steps.extend(ANALYSIS)
         steps.extend(("event_plots_v2.py", "figures_v2.py"))
     steps.append("backtest.py")
-    extract_scripts(NOTEBOOK, work, ["medlib.py", *steps])
+    extract_scripts(NOTEBOOK, work, steps)
+    copyfile(ROOT / "src" / "medlib.py", work / "medlib.py")
     env = dict(os.environ, NTUFC5_DATA=str(inputs))
     env.setdefault("MPLCONFIGDIR", str(work / "matplotlib"))
     for name in steps:

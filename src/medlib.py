@@ -8,7 +8,8 @@ from scipy import stats
 NW_LAG = 4
 B_BOOT = 5000
 BLOCK = 3
-RNG = np.random.default_rng(20261205)
+MEDIATION_SEED = 20261205
+RNG = np.random.default_rng(MEDIATION_SEED)
 CONTROLS = ["logmc", "bm", "mom", "rev1m"]
 IS = ("201301", "202012")
 OOS = ("202101", "209912")
@@ -102,7 +103,7 @@ def monthly_mediation(df, xcol, mcol, ycol, controls=CONTROLS, ind_fe=True, mx="
     return pd.DataFrame(rows)
 
 
-def summarize(mon, lag=NW_LAG, boot=True):
+def summarize(mon, lag=NW_LAG, boot=True, *, rng=None):
     out = {"months": int(len(mon)), "avg_n": float(mon["n"].mean()) if len(mon) else np.nan}
     for k in ("c", "a", "b", "cp", "ind") + (("int_xm", "int_b", "int_cp") if "int_xm" in mon else ()):
         out[k] = nw(mon[k], lag)
@@ -113,7 +114,7 @@ def summarize(mon, lag=NW_LAG, boot=True):
         se = np.sqrt(b_["mean"] ** 2 * a_["se"] ** 2 + a_["mean"] ** 2 * b_["se"] ** 2)
         out["sobel"] = dict(ab=ab, z=ab / se if se > 0 else np.nan, p=2 * stats.norm.sf(abs(ab / se)) if se > 0 else np.nan)
     if boot and len(mon) >= 24:
-        bm = block_boot_means(mon[["a", "b", "ind", "c"]].to_numpy())
+        bm = block_boot_means(mon[["a", "b", "ind", "c"]].to_numpy(), rng=rng)
         prop = bm[:, 2] / bm[:, 3]
         out["boot"] = dict(
             ind_ci=[float(np.percentile(bm[:, 2], 2.5)), float(np.percentile(bm[:, 2], 97.5))],

@@ -47,11 +47,12 @@ Each run creates a new directory under ignored `data/local-runs/`. The first
 command builds the event panel and backtest. Use `--full` to add the mediation,
 robustness and event figures. Install a Traditional Chinese font recognized
 by the notebook for readable figure labels. Find results and per-step logs
-under the run's `out/` directory. The notebook's backtest section builds
-trades, simulates portfolios, then displays the results in separate cells.
-It calls the same `src/backtest.py` functions as the CLI. The runner stops
-on a failed step. For an empirical rerun, use the notebook's reference
-comparison to check the team's saved mediation values locally.
+under the run's `out/` directory. The notebook shows each main mediation
+stage and each backtest step in separate cells. Both it and the CLI call
+the same analysis functions in `src/`. Start at notebook cell 3.1 when
+rerunning the mediation cells so the bootstrap starts from its initial
+seed. Use the notebook's reference comparison to check the team's saved
+mediation values locally. The runner stops on a failed step.
 
 Keep licensed inputs and generated empirical outputs local, including logs,
 symlinks and event-level tables. Review the tracked notebook and Git history

@@ -80,9 +80,10 @@ def main():
     if args.full:
         steps.extend(ANALYSIS)
         steps.extend(("event_plots_v2.py", "figures_v2.py"))
-    steps.append("backtest.py")
     extract_scripts(NOTEBOOK, work, steps)
-    copyfile(ROOT / "src" / "medlib.py", work / "medlib.py")
+    for name in ("medlib.py", "backtest.py"):
+        copyfile(ROOT / "src" / name, work / name)
+    steps.append("backtest.py")
     env = dict(os.environ, NTUFC5_DATA=str(inputs))
     env.setdefault("MPLCONFIGDIR", str(work / "matplotlib"))
     for name in steps:

@@ -78,10 +78,10 @@ def main():
 
     steps = ["build_panel_v2.py"]
     if args.full:
-        steps.extend(ANALYSIS)
-        steps.extend(("event_plots_v2.py", "figures_v2.py"))
-    extract_scripts(NOTEBOOK, work, steps)
-    for name in ("medlib.py", "backtest.py"):
+        notebook_steps = (*ANALYSIS, "event_plots_v2.py", "figures_v2.py")
+        extract_scripts(NOTEBOOK, work, notebook_steps)
+        steps.extend(notebook_steps)
+    for name in ("medlib.py", "build_panel_v2.py", "backtest.py"):
         copyfile(ROOT / "src" / name, work / name)
     steps.append("backtest.py")
     env = dict(os.environ, NTUFC5_DATA=str(inputs))

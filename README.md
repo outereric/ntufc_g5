@@ -48,10 +48,11 @@ command builds the event panel and backtest. Use `--full` to add the mediation,
 robustness and event figures. Install a Traditional Chinese font recognized
 by the notebook for readable figure labels. Find results and per-step logs
 under the run's `out/` directory. The notebook and runner both copy
-`src/medlib.py` and `src/backtest.py` into the run directory. The runner
-extracts the remaining scripts from their notebook cells, stops on a failed
-step, and skips the interactive reference comparison. For an empirical
-rerun, compare the new output with the team's approved reference locally.
+the shared helpers, event panel builder and backtest from `src/` into the
+run directory. With `--full`, the runner extracts the remaining scripts
+from their notebook cells. It stops on a failed step and skips the
+interactive reference comparison. For an empirical rerun, compare the new
+output with the team's approved reference locally.
 
 Keep licensed inputs and generated empirical outputs local, including logs,
 symlinks and event-level tables. Review the tracked notebook and Git history

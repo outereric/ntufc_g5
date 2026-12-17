@@ -56,3 +56,16 @@ Keep licensed inputs and generated empirical outputs local, including logs,
 symlinks and event-level tables. Review the tracked notebook and Git history
 before any public release. The notebook already contains saved outputs and
 reference constants.
+
+## Compare two runs
+
+Pass the directories of two completed runs, each containing `out/`.
+
+```sh
+python src/compare_runs.py data/local-runs/BASELINE data/local-runs/CANDIDATE
+```
+
+The command compares output files byte for byte and prints file names and
+counts. It includes `summarize_final.log` as a report and skips the other
+step logs. Exit status 0 means the outputs match, 1 means a file differs or
+exists in only one run, and 2 means the arguments or run directories are invalid.

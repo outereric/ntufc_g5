@@ -12,7 +12,46 @@ This project will test whether combining monthly revenue surprises and instituti
 
 TEJ data and API credentials are not included.
 
-## Run locally
+## Reproduce Section 7
+
+Open [the Section 7 notebook](notebooks/section7_backtest.ipynb) in VS Code
+with the Jupyter extension. This is the report's long-only analysis. The
+original analysis below uses different trading rules and strategy names.
+
+1. From the project root, create and activate the Python environment once.
+
+   ```sh
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements-notebook.txt
+   ```
+
+2. Put the three prepared TEJ files in `data/parquet/` or set
+   `NTUFC5_RESEARCH_DATA` to the parent of your `parquet/` directory.
+   The required files are `month_rev.parquet`, `insti_invest.parquet` and
+   `adj_price.parquet`. The notebook reads these directly. It needs no
+   external CSVs, Drive connection, or prior analysis outputs.
+3. Select the project's `.venv` kernel, restart it and choose **Run All**.
+   The first code cell holds the shared settings. Each full run writes
+   three report tables, the full metrics, execution checks, S1 liquidity
+   counts, bootstrap intervals and five PNG figures to a new ignored
+   `data/local-runs/section7-*/` folder. The final cell prints its path.
+   Plot labels switch to English when no supported Chinese font is available.
+
+For a terminal run, activate the same environment and run this command
+from the project root. It leaves the source notebook unexecuted.
+
+```sh
+jupyter execute --timeout=300 notebooks/section7_backtest.ipynb
+```
+
+Use the same prepared data snapshot for comparisons. The two periods each
+start in cash. The later period has been reviewed before. The notebook
+checks signal timing, daily sizing, and the repeated S1 and S5 baselines.
+Keep the executed notebook and outputs local. Clear all outputs before
+committing the source notebook.
+
+## Run the original analysis locally
 
 Tested with Python 3.9 on macOS. Install the listed packages once. The runner
 does not use a network connection, Google Drive, or Jupyter.

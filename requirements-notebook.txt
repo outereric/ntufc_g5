@@ -1,0 +1,4 @@
+-r requirements-local.txt
+ipykernel==6.31.0
+nbformat==5.10.4
+nbclient==0.10.2

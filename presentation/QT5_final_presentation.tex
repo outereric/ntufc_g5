@@ -297,50 +297,129 @@
 
 % ---------- 7 策略（2 分鐘） [回測] ----------
 \section{7　交易策略與回測}
-\source{皆只做多，已扣手續費、證交稅與單邊 0.10\% 滑價。等權股票池未扣成本。S5 的條件是看過樣本外結果後選定。資料來源：TEJ。}
-\begin{frame}{等法人確認沒有穩定改善績效，提高門檻並拉長持有才有}
-  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.18}
-  \begin{tabular}{@{}L{4.95cm}*{3}{>{\raggedleft\arraybackslash}p{1.1cm}}@{\hspace{0.35cm}}*{3}{>{\raggedleft\arraybackslash}p{1.1cm}}@{}}
-    \toprule
-    & \multicolumn{3}{c}{\hd{樣本內 2013–2020}} & \multicolumn{3}{c}{\hd{樣本外 2021–2026}}\\
-    \cmidrule(r){2-4}\cmidrule(l){5-7}
-    \hd{策略} & 年化 & 夏普 & 回撤 & 年化 & 夏普 & 回撤\\\midrule
-    S1　X ≥ 1，第 1 日進場 & 12.0\% & 0.97 & −30.9\% & 12.8\% & 0.77 & −26.2\%\\
-    S2　X ≥ 1，第 6 日進場 & 12.0\% & 0.96 & −24.9\% & 7.1\% & 0.46 & −32.4\%\\
-    S3　S2 且法人同步（M > 0） & 6.9\% & 0.61 & −24.6\% & 8.6\% & 0.52 & −36.3\%\\
-    S4　S2 且法人未同步（M ≤ 0） & 11.9\% & 0.95 & −25.1\% & 6.5\% & 0.43 & −32.2\%\\
-    \hd{S5　X ≥ 2，持有 40 日} & \up{16.3\%} & \up{1.43} & −26.1\% & \up{17.8\%} & \up{1.12} & −19.5\%\\\midrule
-    \m{等權股票池} & \m{12.4\%} & \m{0.95} & \m{−31.5\%} & \m{12.4\%} & \m{0.73} & \m{−29.6\%}\\\bottomrule
-  \end{tabular}\par\endgroup
-  \take{S1 的報酬與等權股票池相近，統計上有預測力，不代表單純照做就能賺到超額報酬。}
+\begingroup
+% 共用表頭與欄寬，讓 7.2、7.4 的樣本內外績效可以直接對照。
+\newcommand{\strategyhead}[1]{%
+  \toprule
+  & \multicolumn{3}{c}{\hd{樣本內 2013–2020}} & \multicolumn{3}{c}{\hd{樣本外 2021–2026}}\\
+  \cmidrule(r){2-4}\cmidrule(l){5-7}
+  \hd{#1} & 年化報酬 & 夏普 & 最大回撤 & 年化報酬 & 夏普 & 最大回撤\\\midrule}
+\newcommand{\strategytable}[2]{%
+  \setlength{\tabcolsep}{3pt}%
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{4.63cm}rrrrrr@{}}
+    \strategyhead{#1}
+    #2
+    \bottomrule
+  \end{tabular*}\par}
+\newcommand{\strategyid}[1]{\makebox[22pt][l]{#1}}
+
+\renewcommand{\insertsectionhead}{7.2　交易策略與回測}
+\source{各策略只做多，已扣手續費、證交稅與單邊 0.10\% 滑價。等權股票池未扣成本。資料來源：TEJ，截至 2026/12/4。}
+\begin{frame}{延後進場或依法人買超篩選，都未能穩定改善績效}
+  \vspace*{-0.39cm}
+  {\fontsize{9}{11}\selectfont 四組皆要求營收驚喜 X ≥ 1，於指定交易日開盤買進，持有 20 個交易日。\par}
+  \vspace{0.18cm}
+  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.39}
+  \setlength{\aboverulesep}{1.7pt}\setlength{\belowrulesep}{1.7pt}
+  \strategytable{策略與進場條件}{
+    \hd{\strategyid{S1}公布後第 1 個交易日進場} & \hd{12.00\%} & \hd{0.97} & \hd{−30.88\%} & \hd{12.77\%} & \hd{0.77} & \hd{−26.21\%}\\
+    \strategyid{S2}公布後第 6 個交易日進場 & 11.98\% & 0.96 & −24.91\% & 7.06\% & 0.46 & −32.39\%\\
+    \strategyid{S3}S2 且法人同步（M > 0） & 6.90\% & 0.61 & −24.58\% & 8.63\% & 0.52 & −36.32\%\\
+    \strategyid{S4}S2 且法人未同步（M ≤ 0） & 11.92\% & 0.95 & −25.13\% & 6.46\% & 0.43 & −32.24\%\\\midrule
+    \m{等權股票池} & \m{12.36\%} & \m{0.95} & \m{−31.52\%} & \m{12.39\%} & \m{0.73} & \m{−29.61\%}\\
+  }
+  \endgroup
+  \take{樣本外，S1 年化報酬為 12.77\%，接近等權股票池的 12.39\%，高於 S2 至 S4。}
 \end{frame}
 
-\source{alpha 為每日報酬對等權股票池報酬迴歸的截距，尚未調整規模、價值與動能因子。括號內為 Newey–West t 值。資料來源：TEJ。}
-\begin{frame}{改用實際買賣價差後，S5 仍有超額報酬，S1 則接近零}
+\renewcommand{\insertsectionhead}{7.3　交易策略與回測}
+\source{六組皆於公布後首個交易日開盤買進。選定 S5 前已多次檢視樣本外結果，僅供歷史比較。資料來源：TEJ。}
+\begin{frame}{提高營收驚喜門檻後報酬上升，持有 40 日的回撤較淺}
+  \vspace*{-0.26cm}
   \begin{columns}[T,onlytextwidth]
-    \column{0.60\textwidth}
-    \begin{tikzpicture}
-      \begin{axis}[deck,width=8.9cm,height=5.3cm,ybar,bar width=15pt,
-        symbolic x coords={S1 樣本內,S1 樣本外,S5 樣本內,S5 樣本外},xtick=data,enlarge x limits=0.16,
-        ymin=-0.8,ymax=9,ytick={0,2,4,6,8},ylabel={年化 alpha（\%）},
-        extra y ticks={0},extra y tick labels={},extra y tick style={grid style={mute,line width=0.6pt}},
-        legend style={at={(0.02,0.99)},anchor=north west},legend cell align=left,
-        nodes near coords,every node near coord/.append style={font=\fontsize{7}{9}\selectfont,color=ink,/pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/assume math mode=true,/pgf/number format/precision=1}]
-        \addplot[fill=rule,draw=none] coordinates {(S1 樣本內,2.9)(S1 樣本外,1.4)(S5 樣本內,6.1)(S5 樣本外,7.2)};
-        \addplot[fill=navy,draw=none] coordinates {(S1 樣本內,0.9)(S1 樣本外,-0.1)(S5 樣本內,5.2)(S5 樣本外,6.5)};
-        \legend{假設滑價 0.10\%,實際買賣價差}
-      \end{axis}
-    \end{tikzpicture}
-    \column{0.37\textwidth}
-      \vspace{0.15cm}
-      \hd{實際價差約為假設的兩倍}\par\vspace{0.05cm}
-      單邊 0.18\% 至 0.21\%\par\vspace{0.3cm}
-      \hd{S5 仍達顯著}\par\vspace{0.05cm}
-      樣本內 5.2\% \m{(2.94)}\\樣本外 6.5\% \m{(2.22)}\par\vspace{0.3cm}
-      \hd{差異來自換手與訊號強度}\par\vspace{0.05cm}
-      S5 的換手不到 S1 的一半
+    \column{0.625\textwidth}
+      {\fontsize{9}{11}\selectfont\hd{年化報酬（\%）}\hfill
+       \fontsize{8}{10}\selectfont
+       {\color{rule}\rule{6.5pt}{6.5pt}} 樣本內\quad
+       {\color{navy}\rule{6.5pt}{6.5pt}} 樣本外\hspace{0.6cm}\par}
+      \vspace{0.22cm}
+      \begin{tikzpicture}
+        \begin{axis}[deck,scale only axis,width=8.25cm,height=3.08cm,
+          ybar=3pt,bar width=12pt,xmin=0.45,xmax=6.55,
+          xtick={1,2,3,4,5,6},xticklabels={X ≥ 1,X ≥ 1.5,X ≥ 2,X ≥ 1,X ≥ 1.5,X ≥ 2},
+          ymin=0,ymax=20,ytick={0,5,10,15,20},
+          axis lines*=left,y axis line style={draw=none},axis line style={rule,-},
+          ticklabel style={font=\fontsize{7.5}{9}\selectfont,color=ink},
+          nodes near coords,every node near coord/.append style={
+            font=\fontsize{7}{8}\selectfont,color=ink,inner sep=1.3pt,
+            /pgf/number format/fixed,/pgf/number format/fixed zerofill,
+            /pgf/number format/precision=1}]
+          \addplot[fill=rule,draw=none] coordinates {(1,12.00)(2,13.12)(3,14.28)(4,13.80)(5,14.84)(6,16.26)};
+          \addplot[fill=navy,draw=none] coordinates {(1,12.77)(2,15.91)(3,17.82)(4,14.50)(5,16.52)(6,17.80)};
+        \end{axis}
+        \foreach \pos/\days in {2.10/20,6.15/40}{
+          \node[anchor=north,inner sep=0pt,font=\fontsize{7.7}{9}\selectfont\bfseries]
+            at (\pos,-0.54) {\parbox{3.75cm}{\centering{\color{mute}\rule{\linewidth}{0.3pt}}\par 持有 \days\ 日}};
+        }
+      \end{tikzpicture}
+    \column{0.34\textwidth}
+      {\fontsize{9.5}{11}\selectfont\hd{X ≥ 2 的樣本外績效}\par}
+      \vspace{0.27cm}
+      \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.68}
+      \setlength{\tabcolsep}{2pt}
+      \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+        \toprule
+        \hd{持有期} & \hd{20 日} & \hd{40 日}\\\midrule
+        年化報酬 & 17.82\% & \hd{17.80\%}\\
+        夏普比率 & 1.03 & \hd{1.12}\\
+        最大回撤 & −22.33\% & \hd{−19.51\%}\\
+        年化換手 & 8.78 倍 & \hd{4.09 倍}\\\bottomrule
+      \end{tabular*}\par\endgroup
   \end{columns}
+  \vspace{-0.13cm}
+  \take{X ≥ 2 時，樣本外年化報酬僅差 0.02 個百分點。S5 持有 40 日，換手較少、回撤較淺。}
 \end{frame}
+
+\renewcommand{\insertsectionhead}{7.4　交易策略與回測}
+\source{動能計算不含公布日。信賴區間以月報酬配對抽樣，每 4 個月為一區塊，循環重抽 5,000 次。資料來源：TEJ。}
+\begin{frame}{加入動能篩選後，樣本外報酬提高，夏普比率下降}
+  \vspace*{-0.39cm}
+  {\fontsize{8.7}{11}\selectfont 以 S5（X ≥ 2、持有 40 日）為基準，依營收公布前 10 個交易日的累積報酬選股。\par}
+  \vspace{0.14cm}
+  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.14}
+  \setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
+  \strategytable{策略與動能條件}{
+    \hd{\strategyid{S5}不加動能條件} & \hd{16.26\%} & \hd{1.43} & \hd{−26.13\%} & \hd{17.80\%} & \hd{1.12} & \hd{−19.51\%}\\
+    \strategyid{S6}個股報酬 > 0 & 21.28\% & 1.71 & −25.44\% & 17.92\% & 1.05 & −23.77\%\\
+    \strategyid{S7}個股報酬 > 等權股票池報酬 & 21.71\% & 1.59 & −26.96\% & 19.16\% & 1.09 & −23.53\%\\
+  }
+  \endgroup
+  \vspace{0.13cm}
+  \begingroup\fontsize{8.3}{10}\selectfont
+  \hd{樣本外年化報酬差距與 95\% 信賴區間（百分點）}\hfill
+  \hd{報酬差距}\makebox[100pt][r]{\hd{95\% 信賴區間}}\par
+  \begin{tikzpicture}
+    \begin{axis}[width=180pt,height=29pt,scale only axis,
+      xmin=-6,xmax=6,ymin=0,ymax=2,xtick={-6,-3,0,3,6},ytick=\empty,
+      xticklabels={−6,−3,0,+3,+6},xticklabel style={font=\fontsize{7}{8}\selectfont,color=mute},
+      axis line style={draw=none},tick style={draw=none},xmajorgrids,grid style={rule,line width=0.3pt},
+      extra x ticks={0},extra x tick labels={},extra x tick style={grid style={mute,dashed}},
+      clip=false]
+      % 樣本外年化報酬差距與信賴區間上下界（百分點）。
+      \addplot[only marks,mark=*,mark size=1.8pt,navy,
+        error bars/.cd,x dir=both,x explicit,error bar style={line width=0.9pt},error mark options={mark size=2.3pt,line width=0.8pt,rotate=90}]
+        coordinates {(0.12,1.5) += (5.51,0) -= (4.74,0)
+                     (1.36,0.5) += (4.14,0) -= (3.73,0)};
+      \node[anchor=west,inner sep=0pt] at (axis cs:-10.2,1.5) {S6 − S5};
+      \node[anchor=west,inner sep=0pt] at (axis cs:-10.2,0.5) {S7 − S5};
+      \node[anchor=east,inner sep=0pt] at (axis cs:16.75,1.5) {\hd{+0.12}\makebox[100pt][r]{［−4.62，+5.63］}};
+      \node[anchor=east,inner sep=0pt] at (axis cs:16.75,0.5) {\hd{+1.36}\makebox[100pt][r]{［−2.37，+5.50］}};
+    \end{axis}
+  \end{tikzpicture}\par
+  \endgroup
+  \take{兩組報酬差距的信賴區間都包含零，尚無法確認動能篩選能穩定提高報酬。}
+\end{frame}
+\endgroup
 
 % ---------- 9 結論（2 分鐘） ----------
 \section{8　限制與結論}

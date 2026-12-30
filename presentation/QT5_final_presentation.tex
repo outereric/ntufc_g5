@@ -1,0 +1,439 @@
+% !TeX program = xelatex
+% 量化交易讀書會第五組｜期末發表簡報（報告 15 分鐘，Q&A 5 分鐘）
+% 編譯：xelatex（Overleaf：Menu > Compiler > XeLaTeX），需編譯兩次
+% 數字來源：第 5、6、8 節稿（葉治廷）、第 3、6、9 節稿（鄭凱文）、
+%           第 4、7 節稿（彭煒喆）、成本與擁擠稿（傅麒桓、廖沁旋）
+% 回測數字若改版，請更新標有 [回測] 的投影片
+\documentclass[aspectratio=169,10pt,t]{beamer}
+
+\usepackage{fontspec,xeCJK}
+\setsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}]
+\setCJKmainfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}]
+\setCJKsansfont{Noto Sans CJK TC}[BoldFont={Noto Sans CJK TC Bold}]
+\xeCJKsetup{PunctStyle=kaiming}
+\usefonttheme{professionalfonts}
+\usepackage{amsmath,booktabs,array,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning}
+\pgfplotsset{compat=1.17}
+
+% ---------- 樣式 ----------
+\definecolor{navy}{HTML}{000000}
+\definecolor{teal}{HTML}{000000}
+\definecolor{rust}{HTML}{000000}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{mute}{HTML}{5E5E5E}
+\definecolor{rule}{HTML}{CFCFCF}
+\definecolor{wash}{HTML}{F2F2F2}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.9cm,text margin right=0.9cm}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{structure}{fg=teal}
+\setbeamerfont{frametitle}{size=\fontsize{14}{19}\selectfont,series=\bfseries}
+\setbeamertemplate{itemize item}{\color{teal}\raisebox{0.25ex}{\rule{0.7ex}{0.7ex}}}
+\setbeamertemplate{frametitle}{%
+  \vspace{0.45cm}%
+  {\fontsize{7.5}{9}\selectfont\color{mute}\bfseries\insertsectionhead}\par\vspace{0.06cm}%
+  {\usebeamerfont{frametitle}\insertframetitle}\par\vspace{0.28cm}}
+\newcommand{\src}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\hspace*{0.9cm}%
+  \begin{minipage}[b]{13.4cm}\fontsize{6.5}{8.5}\selectfont\color{mute}\src\end{minipage}%
+  \hfill{\fontsize{7}{9}\selectfont\color{mute}\insertframenumber}\hspace*{0.9cm}\vspace*{0.32cm}}
+\newcommand{\source}[1]{\renewcommand{\src}{#1}}
+\newcommand{\hd}[1]{\leavevmode{\color{navy}\bfseries #1}}
+\newcommand{\m}[1]{\leavevmode{\color{mute}#1}}
+\newcommand{\up}[1]{\leavevmode{\color{teal}\bfseries #1}}
+\newcommand{\dn}[1]{\leavevmode{\color{rust}\bfseries #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.32}
+\setlength{\heavyrulewidth}{0.9pt}
+\setlength{\lightrulewidth}{0.4pt}
+\newcommand{\take}[1]{\par\vspace{0.28cm}\noindent\colorbox{wash}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep}{\vspace{0.06cm}\color{navy}#1\vspace{0.06cm}}}}
+\pgfplotsset{ybar legend/.style={/pgfplots/legend image code/.code={\fill[##1,draw=none] (0cm,-0.09cm) rectangle (0.22cm,0.13cm);}}}
+\pgfplotsset{deck/.style={axis lines=left,axis line style={rule},tick style={draw=none},
+  /pgf/number format/assume math mode=true,
+  ticklabel style={font=\fontsize{7.5}{9}\selectfont,color=ink},
+  label style={font=\fontsize{7.5}{9}\selectfont,color=mute},
+  ymajorgrids,grid style={rule,line width=0.3pt},
+  legend style={draw=none,fill=none,font=\fontsize{7.5}{9}\selectfont}}}
+
+\title{營收驚喜與三大法人同步買超：\\資訊訊號或交易擁擠？}
+\begin{document}
+
+% ---------- 封面 ----------
+{\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]
+  \color{black}\vspace{1.0cm}
+  {\fontsize{23}{34}\selectfont\bfseries\inserttitle\par}
+  \vspace{0.35cm}{\fontsize{13}{18}\selectfont 來自台灣股市的證據\par}
+  \vspace{0.7cm}{\rule{\textwidth}{0.9pt}}\par\vspace{0.5cm}
+  {\fontsize{10}{16}\selectfont\bfseries 量化交易讀書會　第五組\par}
+  {\fontsize{9}{15}\selectfont 葉治廷　廖沁旋　傅麒桓　彭煒喆　鄭凱文　簡霈雨　蘇哲緯\par
+   Mentor：張鈞傑\par}
+  \vspace{0.3cm}{\fontsize{9}{15}\selectfont 台大金融科技研究社 115-1 期末發表會　2027 年 1 月 9 日\par}
+\end{frame}}
+
+% ---------- 1 引言（1 分鐘） ----------
+\section{1　引言}
+\source{}
+\begin{frame}{營收公布後再等法人買超確認，這個常見作法真的有用嗎？}
+  兩項公開而頻繁的資訊：上市櫃公司\hd{每月公布營收}，三大法人\hd{每日公布買賣超}。\\[0.12cm]
+  合併使用時，其實隱含兩項前提：股價尚未完全反映營收，而且法人買超提供了額外資訊。
+  \vspace{0.45cm}\renewcommand{\arraystretch}{1.75}
+
+  \begin{tabular}{@{}>{\leavevmode\color{teal}\bfseries}p{0.6cm}L{7.4cm}L{5.2cm}@{}}
+    \toprule
+    & \hd{研究問題} & \hd{答案}\\\midrule
+    1 & 營收驚喜能否預測公布後的報酬？ & \up{能}，樣本內外一致\\
+    2 & 加上法人同步買超，預測力是否更好？ & \dn{沒有明顯更好}\\
+    3 & 法人同步買超是資訊訊號，還是交易擁擠？ & \dn{兩者的證據都不足}\\\bottomrule
+  \end{tabular}
+\end{frame}
+
+% ---------- 2 文獻（2 分鐘） ----------
+\section{2　文獻回顧}
+\source{完整書目見書面報告。}
+\begin{frame}{營收消息會延遲反映在股價，台灣的月營收也有相同證據}
+  \begin{tabular}{@{}L{4.6cm}L{9.1cm}@{}}
+    \toprule
+    \hd{文獻} & \hd{主要發現}\\\midrule
+    Bernard \& Thomas (1989) & 盈餘公告後，股價持續朝驚喜的方向漂移（PEAD）\\
+    Jegadeesh \& Livnat (2006) & 控制盈餘驚喜後，營收驚喜仍有額外的預測力\\
+    Chen \& Yu (2022) & 台灣月營收驚喜可預測盈餘驚喜，季報前股價同向漂移\\
+    陳柔君等人 (2022) & 三大法人在月營收公布前，已依未預期營收調整持股\\\bottomrule
+  \end{tabular}
+  \take{\hd{本研究的延伸：}以 2013–2026 年資料重新檢驗，並估計法人買超傳遞了多少效果。}
+\end{frame}
+
+\begin{frame}{法人同買可能代表資訊，也可能代表擁擠，兩者的預測相反}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \hd{資訊訊號}\par\vspace{0.08cm}{\color{teal}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
+      法人掌握較多資訊，買超後股價\up{續漲}\par\vspace{0.25cm}
+      \begin{itemize}\setlength{\itemsep}{0.15cm}
+        \item Sias (2004)：法人會從彼此的交易推斷資訊
+        \item Hsieh (2013)：台灣法人集中買進的股票，後續 20 日報酬較高
+      \end{itemize}
+    \column{0.47\textwidth}
+      \hd{交易擁擠}\par\vspace{0.08cm}{\color{rust}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
+      價格先被買盤推高，後續報酬\dn{轉差}\par\vspace{0.25cm}
+      \begin{itemize}\setlength{\itemsep}{0.15cm}
+        \item Dasgupta et al. (2011)：法人持續買進的股票，長期報酬較低
+        \item Lou \& Polk (2022)：套利交易過度擁擠後出現反轉
+      \end{itemize}
+  \end{columns}
+  \vspace{0.35cm}
+  \take{\hd{研究缺口：}法人交易是不是營收資訊反映到股價的管道，仍待釐清。}
+\end{frame}
+
+% ---------- 3 研究設計（1.5 分鐘） ----------
+\section{3　假說與研究設計}
+\source{五項假說均採雙尾檢定。中介分析是統計上的分解，不是因果識別。}
+\begin{frame}{以中介模型檢驗：營收驚喜的效果，有多少是經由法人買超}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.52\textwidth}\centering
+    \begin{tikzpicture}[box/.style={draw=navy,line width=0.8pt,fill=white,align=center,
+        minimum width=2.2cm,minimum height=1.05cm,font=\fontsize{8.5}{12}\selectfont},
+        ar/.style={-{Stealth[length=6pt]},line width=1pt,draw=mute},
+        lb/.style={font=\fontsize{8.5}{11}\selectfont\bfseries,color=teal}]
+      \node[box] (X) at (0,0) {\textbf{X}\\營收驚喜};
+      \node[box] (M) at (2.4,2.5) {\textbf{M}\\法人同步買超};
+      \node[box] (Y) at (4.8,0) {\textbf{Y}\\後續報酬};
+      \draw[ar] (X)--(M) node[midway,above left,lb]{a};
+      \draw[ar] (M)--(Y) node[midway,above right,lb]{b};
+      \draw[ar] (X)--(Y) node[midway,below,lb]{直接效果 c$'$};
+    \end{tikzpicture}\par\vspace{0.3cm}
+    {\fontsize{9}{12}\selectfont 總效果 c ＝ 直接效果 c$'$ ＋ 間接效果 a×b}
+    \column{0.45\textwidth}
+    \begin{tabular}{@{}>{\leavevmode\color{teal}\bfseries}p{0.6cm}L{4.7cm}@{}}
+      \toprule & \hd{要檢驗什麼}\\\midrule
+      H1 & 營收驚喜能預測報酬（c）\\
+      H2 & 法人買超隨營收驚喜變動（a）\\
+      H3 & 法人買超另有預測力（b）\\
+      H4 & 法人買超是傳導管道（a×b）\\
+      H5 & 間接效果隨公司規模而異\\\bottomrule
+    \end{tabular}
+  \end{columns}
+\end{frame}
+
+% ---------- 4 資料（1.5 分鐘） ----------
+\section{4　資料與變數}
+\source{資料來源：TEJ 與公開資訊觀測站，本研究整理。迴歸觀察值為變數齊全的事件。}
+\begin{frame}{樣本涵蓋 165 個營收月份，並以 2021 年以後作為樣本外}
+  \begin{tabular}{@{}L{2.4cm}L{4.6cm}>{\raggedleft\arraybackslash}p{2cm}>{\raggedleft\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    \hd{期間} & \hd{營收月份} & \hd{月數} & \hd{迴歸觀察值}\\\midrule
+    樣本內 & 2013/01–2020/12 & 96 & 134,571\\
+    樣本外 & 2021/01–2026/09 & 69 & 116,833\\\midrule
+    合計 & 2013/01–2026/09 & 165 & 251,404\\\bottomrule
+  \end{tabular}
+  \vspace{0.4cm}
+  \begin{itemize}\setlength{\itemsep}{0.16cm}
+    \item \hd{股票池：}上市櫃普通股，排除金融業與存託憑證，包含已下市公司
+    \item \hd{起點為 2013 年：}TEJ 的實際營收公布日自此才完整；改用法定期限會產生前視偏誤
+    \item \hd{控制變數：}市值、淨值市價比、動能、前月報酬與產業，只使用公布日前已知的資料
+  \end{itemize}
+\end{frame}
+
+\source{M > 0 表示三類法人的買超強度都高於各自的歷史平均，不等於三者都淨買超。自營商買賣超包含避險交易。}
+\begin{frame}{X、M、Y 的衡量期間依序錯開，避免把股價上漲誤認為法人推升}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\fontsize{8}{11}\selectfont]
+    \fill[navy] (0,0) rectangle (2.1,0.62);
+    \fill[black!60] (2.25,0) rectangle (5.55,0.62);
+    \filldraw[fill=white,draw=black,line width=0.8pt] (5.7,0.014) rectangle (13.7,0.606);
+    \node[white] at (1.05,0.31) {\bfseries X 營收公布};
+    \node[white] at (3.9,0.31) {\bfseries M 法人同步買超};
+    \node[black] at (9.7,0.31) {\bfseries Y 後續報酬};
+    \node[mute] at (1.05,-0.3) {公布日};
+    \node[mute] at (3.9,-0.3) {第 1–5 個交易日};
+    \node[mute] at (9.7,-0.3) {第 6 日開盤買進，第 25 日收盤賣出};
+  \end{tikzpicture}\par\vspace{0.3cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \hd{營收驚喜 X}
+      \[X=\frac{\text{本月年增率}-\text{過去 12 個月平均}}{\text{過去 12 個月標準差}}\]
+      {\fontsize{8.5}{13}\selectfont 和公司自己的平常水準相比。例如本月 25\%，過去平均 10\%、標準差 10\%，則 X = 1.5。\par}
+    \column{0.47\textwidth}
+      \hd{法人同步買超 M}
+      \[M=\min\left(z_{\text{外資}},\,z_{\text{投信}},\,z_{\text{自營商}}\right)\]
+      {\fontsize{8.5}{13}\selectfont z 為五日買超強度與過去 120 日相比的標準化分數。取最小值，三家都偏強時 M 才會高。\par}
+  \end{columns}
+\end{frame}
+
+% ---------- 5 方法（2 分鐘） ----------
+\section{5　研究方法}
+\source{Z 為控制變數。X、M 與控制變數每月先做 1\%／99\% 縮尾再標準化，係數可讀為「高一個標準差，報酬差幾個百分點」。}
+\begin{frame}{每月各跑三條橫斷面迴歸，再檢定係數的長期平均}
+  \renewcommand{\arraystretch}{1.8}\begin{columns}[c,onlytextwidth]
+    \column{0.55\textwidth}
+    \begin{tabular}{@{}L{1.7cm}l@{}}
+      \toprule
+      \hd{總效果} & $Y=\alpha+{\color{teal}c}\,X+\gamma'Z+\varepsilon$\\
+      \hd{a 路徑} & $M=\alpha+{\color{teal}a}\,X+\delta'Z+u$\\
+      \hd{b 路徑} & $Y=\alpha+{\color{teal}c'}X+{\color{teal}b}\,M+\theta'Z+e$\\\bottomrule
+    \end{tabular}
+    \column{0.41\textwidth}
+    \hd{Fama–MacBeth 兩步驟}\par\vspace{0.15cm}
+    \begin{enumerate}\setlength{\itemsep}{0.15cm}
+      \item 每個月用所有股票估計一次
+      \item 平均各月係數，檢定是否為 0
+    \end{enumerate}
+  \end{columns}
+  \vspace{0.6cm}
+  \take{\hd{為什麼逐月估計：}同一個月的股票常一起漲跌，不能當成彼此獨立的證據。}
+\end{frame}
+
+\source{主要規格的樣本外只執行一次。中介變數的其他定義、報酬期間與回測屬探索性分析。}
+\begin{frame}{四種做法，分別處理顯著性可能被高估的來源}
+  \begin{tabular}{@{}L{2.7cm}L{5.0cm}L{5.4cm}@{}}
+    \toprule
+    \hd{方法} & \hd{處理的問題} & \hd{本研究的設定}\\\midrule
+    Newey–West & 相鄰月份的係數彼此相關 & 落後 4 期，另以 2、6 期檢查\\
+    Holm 校正 & 同時檢定多項，容易碰巧顯著 & 五項主要假說一併校正\\
+    區塊拔靴法 & a×b 的分配未必接近常態 & 每 3 個月一區塊，重抽 5,000 次\\
+    置換檢定 & 間接效果可能純屬巧合 & 保留 a、打亂 M 的殘差，500 次\\\bottomrule
+  \end{tabular}
+  \take{\hd{判定標準：}以樣本內 Holm 校正後的結果為準，樣本外用來檢視結論能否延續。}
+\end{frame}
+
+% ---------- 6 結果（3 分鐘） ----------
+\section{6　實證結果}
+\source{括號內為 Newey–West t 值。c、b、a×b 的單位為百分點，a 為 M 的標準差。資料來源：TEJ 與公開資訊觀測站，本研究整理。}
+\begin{frame}{營收驚喜能預測報酬，但效果幾乎不經由法人同步買超}
+  \begin{tabular}{@{}L{3.8cm}>{\raggedleft\arraybackslash}p{2.6cm}>{\raggedleft\arraybackslash}p{1.8cm}>{\raggedleft\arraybackslash}p{2.7cm}@{\hspace{0.5cm}}l@{}}
+    \toprule
+    \hd{假說} & \hd{樣本內} & \hd{Holm p 值} & \hd{樣本外} & \hd{判定}\\\midrule
+    H1 總效果 c & 0.576 \m{(12.76)} & < 0.001 & 0.524 \m{(9.10)} & \up{支持}\\
+    H2 法人的反應 a & 0.021 \m{(5.78)} & < 0.001 & 0.030 \m{(8.58)} & \up{支持}\\
+    H3 法人的預測力 b & −0.005 \m{(−0.23)} & 1.000 & −0.108 \m{(−3.87)} & \dn{未獲支持}\\
+    H4 間接效果 a×b & 0.0004 \m{(0.34)} & 1.000 & −0.0030 \m{(−2.53)} & \dn{未獲支持}\\
+    H5 大型股減小型股 & −0.0009 \m{(−0.28)} & 1.000 & −0.0198 \m{(−3.25)} & \dn{未獲支持}\\\bottomrule
+  \end{tabular}
+  \take{間接效果只占總效果的 \textbf{0.06\%}，95\% 信賴區間為 −0.3\% 至 0.4\%。並非樣本不足所致。}
+\end{frame}
+
+\source{每月依 X 分五組、依 M 分三組，兩者各自獨立分組；第 6–25 日平均報酬，樣本內。資料來源：TEJ，本研究整理。}
+\begin{frame}{營收驚喜最高的一組，法人買超高低對報酬幾乎沒有差別}
+  \begin{tikzpicture}
+    \begin{axis}[deck,width=14.0cm,height=5.1cm,scale only axis=false,ybar,bar width=14.5pt,
+      symbolic x coords={最低 20\%,第 2 組,第 3 組,第 4 組,最高 20\%},xtick=data,
+      enlarge x limits=0.13,ymin=-0.25,ymax=2.15,ytick={0,0.5,1,1.5,2},
+      ylabel={平均報酬（\%）},xlabel={營收驚喜分組},
+      extra y ticks={0},extra y tick labels={},extra y tick style={grid style={mute,line width=0.6pt}},
+      legend style={at={(0,1.0)},anchor=south west,legend columns=3,column sep=6pt},
+      nodes near coords,every node near coord/.append style={font=\fontsize{6.5}{8}\selectfont,color=ink,/pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/assume math mode=true,/pgf/number format/precision=2}]
+      \addplot[fill=rule,draw=none] coordinates {(最低 20\%,-0.04)(第 2 組,0.30)(第 3 組,0.59)(第 4 組,1.33)(最高 20\%,1.83)};
+      \addplot[fill=black!50,draw=none] coordinates {(最低 20\%,0.02)(第 2 組,0.32)(第 3 組,0.69)(第 4 組,1.36)(最高 20\%,1.82)};
+      \addplot[fill=navy,draw=none] coordinates {(最低 20\%,0.29)(第 2 組,0.72)(第 3 組,1.00)(第 4 組,1.60)(最高 20\%,1.89)};
+      \legend{法人買超低,法人買超中,法人買超高}
+    \end{axis}
+  \end{tikzpicture}\par\vspace{0.05cm}
+  {\fontsize{9}{13}\selectfont 最高組都在 1.8\% 至 1.9\%；其餘四組差約 0.3 至 0.4 個百分點，但控制公司特徵後不顯著。\par}
+\end{frame}
+
+\source{係數 b：營收驚喜相同時，M 高一個標準差的報酬差異（百分點）；第三列的 M 為三家是否皆淨買超（0/1）。後兩列屬探索性分析。}
+\begin{frame}{法人買超的預測方向不穩定，資訊與擁擠兩種解釋都缺乏證據}
+  \begin{tabular}{@{}L{6.4cm}>{\raggedleft\arraybackslash}p{3.1cm}>{\raggedleft\arraybackslash}p{3.1cm}@{}}
+    \toprule
+    \hd{設定} & \hd{樣本內 b} & \hd{樣本外 b}\\\midrule
+    主要檢定：第 6–25 日 & −0.005 \m{(−0.23)} & \dn{−0.108} \m{(−3.87)}\\
+    延長觀察：第 26–65 日 & −0.047 \m{(−1.36)} & 0.062 \m{(1.22)}\\
+    改變定義：三家皆淨買超 & \up{0.090} \m{(2.74)} & 0.029 \m{(0.64)}\\\bottomrule
+  \end{tabular}
+  \par\vspace{0.55cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \hd{不支持資訊訊號}\par\vspace{0.1cm}
+      主要檢定的 b 沒有顯著為正；改變定義後的正值，在樣本外也沒有延續。
+    \column{0.47\textwidth}
+      \hd{也不足以認定擁擠}\par\vspace{0.1cm}
+      負向關係只出現在樣本外，沒有延續到第 26–65 日，也未直接衡量持股集中度。
+  \end{columns}
+\end{frame}
+
+% ---------- 7 策略（2 分鐘） [回測] ----------
+\section{7　交易策略與回測}
+\source{皆只做多，已扣手續費、證交稅與單邊 0.10\% 滑價。等權股票池未扣成本。S5 的條件是看過樣本外結果後選定。資料來源：TEJ。}
+\begin{frame}{等法人確認沒有穩定改善績效，提高門檻並拉長持有才有}
+  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}L{4.95cm}*{3}{>{\raggedleft\arraybackslash}p{1.1cm}}@{\hspace{0.35cm}}*{3}{>{\raggedleft\arraybackslash}p{1.1cm}}@{}}
+    \toprule
+    & \multicolumn{3}{c}{\hd{樣本內 2013–2020}} & \multicolumn{3}{c}{\hd{樣本外 2021–2026}}\\
+    \cmidrule(r){2-4}\cmidrule(l){5-7}
+    \hd{策略} & 年化 & 夏普 & 回撤 & 年化 & 夏普 & 回撤\\\midrule
+    S1　X ≥ 1，第 1 日進場 & 12.0\% & 0.97 & −30.9\% & 12.8\% & 0.77 & −26.2\%\\
+    S2　X ≥ 1，第 6 日進場 & 12.0\% & 0.96 & −24.9\% & 7.1\% & 0.46 & −32.4\%\\
+    S3　S2 且法人同步（M > 0） & 6.9\% & 0.61 & −24.6\% & 8.6\% & 0.52 & −36.3\%\\
+    S4　S2 且法人未同步（M ≤ 0） & 11.9\% & 0.95 & −25.1\% & 6.5\% & 0.43 & −32.2\%\\
+    \hd{S5　X ≥ 2，持有 40 日} & \up{16.3\%} & \up{1.43} & −26.1\% & \up{17.8\%} & \up{1.12} & −19.5\%\\\midrule
+    \m{等權股票池} & \m{12.4\%} & \m{0.95} & \m{−31.5\%} & \m{12.4\%} & \m{0.73} & \m{−29.6\%}\\\bottomrule
+  \end{tabular}\par\endgroup
+  \take{S1 的報酬與等權股票池相近，統計上有預測力，不代表單純照做就能賺到超額報酬。}
+\end{frame}
+
+\source{alpha 為每日報酬對等權股票池報酬迴歸的截距，尚未調整規模、價值與動能因子。括號內為 Newey–West t 值。資料來源：TEJ。}
+\begin{frame}{改用實際買賣價差後，S5 仍有超額報酬，S1 則接近零}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.60\textwidth}
+    \begin{tikzpicture}
+      \begin{axis}[deck,width=8.9cm,height=5.3cm,ybar,bar width=15pt,
+        symbolic x coords={S1 樣本內,S1 樣本外,S5 樣本內,S5 樣本外},xtick=data,enlarge x limits=0.16,
+        ymin=-0.8,ymax=9,ytick={0,2,4,6,8},ylabel={年化 alpha（\%）},
+        extra y ticks={0},extra y tick labels={},extra y tick style={grid style={mute,line width=0.6pt}},
+        legend style={at={(0.02,0.99)},anchor=north west},legend cell align=left,
+        nodes near coords,every node near coord/.append style={font=\fontsize{7}{9}\selectfont,color=ink,/pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/assume math mode=true,/pgf/number format/precision=1}]
+        \addplot[fill=rule,draw=none] coordinates {(S1 樣本內,2.9)(S1 樣本外,1.4)(S5 樣本內,6.1)(S5 樣本外,7.2)};
+        \addplot[fill=navy,draw=none] coordinates {(S1 樣本內,0.9)(S1 樣本外,-0.1)(S5 樣本內,5.2)(S5 樣本外,6.5)};
+        \legend{假設滑價 0.10\%,實際買賣價差}
+      \end{axis}
+    \end{tikzpicture}
+    \column{0.37\textwidth}
+      \vspace{0.15cm}
+      \hd{實際價差約為假設的兩倍}\par\vspace{0.05cm}
+      單邊 0.18\% 至 0.21\%\par\vspace{0.3cm}
+      \hd{S5 仍達顯著}\par\vspace{0.05cm}
+      樣本內 5.2\% \m{(2.94)}\\樣本外 6.5\% \m{(2.22)}\par\vspace{0.3cm}
+      \hd{差異來自換手與訊號強度}\par\vspace{0.05cm}
+      S5 的換手不到 S1 的一半
+  \end{columns}
+\end{frame}
+
+% ---------- 9 結論（2 分鐘） ----------
+\section{8　限制與結論}
+\source{}
+\begin{frame}{營收驚喜適合用來選股，法人同步買超不適合當作加碼依據}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      \hd{結論}\par\vspace{0.08cm}{\color{teal}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
+      \begin{enumerate}\setlength{\itemsep}{0.2cm}
+        \item 驚喜每高一個標準差，第 6–25 日報酬高 0.58（樣本內）與 0.52（樣本外）個百分點
+        \item 在本研究的定義下，法人同步買超沒有傳遞或增強這個效果
+        \item 資訊訊號與交易擁擠，目前都缺乏足夠證據
+      \end{enumerate}
+    \column{0.47\textwidth}
+      \hd{限制}\par\vspace{0.08cm}{\color{rust}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
+      \begin{itemize}\setlength{\itemsep}{0.2cm}
+        \item 預測關係不等於因果關係
+        \item S5 看過樣本外才選定，須再驗證
+        \item alpha 尚未調整常見的風險因子
+        \item 2024、2025 年的預測力明顯減弱
+        \item 未衡量持股集中度與大額委託的衝擊
+      \end{itemize}
+  \end{columns}
+  \take{\hd{下一步：}以新增月份驗證 S5、直接衡量持股集中度，並納入法人在營收公布前的買賣。}
+\end{frame}
+
+% ---------- 備用投影片 ----------
+\appendix
+\section{備用　Q\&A}
+\source{括號內為 Newey–West t 值。最後一欄為樣本內，過去 120 個交易日內三大法人都曾交易的事件比例。}
+\begin{frame}{備用 1：法人的反應集中在中大型股，小型股多半沒有投信交易}
+  \begin{tabular}{@{}L{2.0cm}*{4}{>{\raggedleft\arraybackslash}p{2.55cm}}@{}}
+    \toprule
+    & \hd{a 樣本內} & \hd{a 樣本外} & \hd{b 樣本外} & \hd{三家均有交易}\\\midrule
+    小型股 & 0.000 \m{(0.02)} & −0.005 \m{(−1.20)} & −0.106 \m{(−1.7)} & 5\%\\
+    中型股 & 0.016 \m{(3.64)} & 0.031 \m{(5.01)} & −0.079 \m{(−1.9)} & 44\%\\
+    大型股 & 0.038 \m{(7.10)} & 0.068 \m{(10.76)} & −0.172 \m{(−3.5)} & 91\%\\\bottomrule
+  \end{tabular}
+  \take{投信未交易時 z 設為 0，因此小型股的 M 主要反映投信有沒有交易。改用其他 15 種定義後，樣本內的間接效果仍都在總效果的 1\% 以內。}
+\end{frame}
+
+\source{括號內為 Newey–West t 值。間接效果占比＝a×b 除以總效果 c。}
+\begin{frame}{備用 2：改變估計設定後，樣本內的主要結論不變}
+  \begingroup\fontsize{9}{12}\selectfont
+  \begin{tabular}{@{}L{6.6cm}>{\raggedleft\arraybackslash}p{2.9cm}>{\raggedleft\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    \hd{設定} & \hd{總效果 c} & \hd{間接效果占比}\\\midrule
+    主要規格 & 0.576 \m{(12.8)} & 0.06\%\\
+    加入公布日期固定效果 & 0.563 \m{(12.1)} & 0.12\%\\
+    排除季報公布月 & 0.503 \m{(10.1)} & 0.14\%\\
+    淨值補值留住下市股，因故下市再扣 30\% & 0.597 \m{(14.9)} & 0.07\%\\
+    排除第 1–6 日碰到漲跌停 & 0.548 \m{(14.6)} & −0.17\%\\
+    報酬截斷到下一次營收公布前 & 0.390 \m{(8.9)} & 0.01\%\\\bottomrule
+  \end{tabular}\par\endgroup
+  \take{第 6–25 日幾乎都跨過下一次營收公布。截斷後 c 下降，大致可由持有天數變短解釋。}
+\end{frame}
+
+% [回測]
+\source{公布後第 1 個交易日開盤進場，已扣手續費、證交稅與單邊 0.10\% 滑價。資料來源：TEJ，本研究整理。}
+\begin{frame}{備用 3：門檻越高報酬越高，持有 40 日的夏普比率較佳}
+  \begin{tabular}{@{}L{4.1cm}*{4}{>{\raggedleft\arraybackslash}p{2.05cm}}@{}}
+    \toprule
+    & \multicolumn{2}{c}{\hd{樣本內}} & \multicolumn{2}{c}{\hd{樣本外}}\\\cmidrule(r){2-3}\cmidrule(l){4-5}
+    \hd{門檻與持有期} & 年化報酬 & 夏普 & 年化報酬 & 夏普\\\midrule
+    X ≥ 1，20 日（S1） & 12.00\% & 0.97 & 12.77\% & 0.77\\
+    X ≥ 1.5，20 日 & 13.12\% & 1.05 & 15.91\% & 0.93\\
+    X ≥ 2，20 日 & 14.28\% & 1.12 & 17.82\% & 1.03\\\midrule
+    X ≥ 1，40 日 & 13.80\% & 1.33 & 14.50\% & 1.00\\
+    X ≥ 1.5，40 日 & 14.84\% & 1.38 & 16.52\% & 1.07\\
+    X ≥ 2，40 日（S5） & 16.26\% & 1.43 & 17.80\% & 1.12\\\bottomrule
+  \end{tabular}
+\end{frame}
+
+\source{損平點為 alpha 降為零時的單邊滑價。}
+\begin{frame}{備用 4：回測的成交假設，以及 S5 能承受的成本}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.50\textwidth}
+      \hd{成交假設}\par\vspace{0.15cm}
+      \begin{itemize}\setlength{\itemsep}{0.16cm}
+        \item 手續費買賣各 0.1425\%，證交稅 0.30\%
+        \item 開盤接近漲停不買，接近跌停延後賣
+        \item 前 20 日成交金額中位數達 100 萬元
+        \item 每筆最多投入淨值的 5\%，不借款
+        \item 以固定門檻選股，不使用尚未公布的資料
+      \end{itemize}
+    \column{0.45\textwidth}
+      \hd{單邊滑價的損平點}\par\vspace{0.15cm}
+      \begin{tabular}{@{}L{1.1cm}>{\raggedleft\arraybackslash}p{2.0cm}>{\raggedleft\arraybackslash}p{2.0cm}@{}}
+        \toprule & \hd{樣本內} & \hd{樣本外}\\\midrule
+        S1 & 0.25\% & 0.18\%\\ S5 & 0.81\% & 0.96\%\\
+        \m{實際} & \m{約 0.20\%} & \m{約 0.19\%}\\\bottomrule
+      \end{tabular}\par\vspace{0.25cm}
+      S5 的樣本外滑價若超過約 0.27\%，alpha 即不再顯著，因此資金規模有限制。
+  \end{columns}
+\end{frame}
+\end{document}

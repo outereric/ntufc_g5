@@ -154,6 +154,48 @@ def intervals(gaps, periods):
     return fig
 
 
+def annual_comparison(years, oos_year, cutoff):
+    """Show annual net returns for the three strategies in Table 7-A."""
+    fig, ax = plt.subplots(figsize=(12, 5.45), facecolor="white")
+    fig.subplots_adjust(left=.060, right=.975, bottom=.17, top=.71)
+    fig.text(.037, .944, text("S1、S5 與 S6 的逐年報酬率", "Calendar-year returns of S1, S5 and S6"),
+             fontsize=17, color=INK, weight="bold", va="top")
+    fig.text(.037, .856, text("年度累積報酬率（%）", "Calendar-year return (%)"),
+             fontsize=11, color=MUTED, va="top")
+    x = np.arange(len(years))
+    series = [
+        ("S1", BLUE, text("S1   X ≥ 1，20 日", "S1   X ≥ 1, 20 days")),
+        ("S5", TEAL, text("S5   X ≥ 2，40 日", "S5   X ≥ 2, 40 days")),
+        ("S6", ORANGE, text("S6   S5 加正動能", "S6   S5 + positive momentum")),
+    ]
+    for j, (key, color, label) in enumerate(series):
+        ax.bar(x + (j - 1) * .255, years[key], .225, label=label, color=color, zorder=3)
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1.07), frameon=False,
+              ncol=3, fontsize=10, labelcolor=INK)
+    ax.spines[:].set_visible(False)
+    ax.tick_params(colors=MUTED, length=0, labelsize=10, pad=6)
+    ax.set_xticks(x, [str(y) + ("*" if y == cutoff.year else "") for y in years.index])
+    ax.set_xlim(-.58, len(x) - .42)
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=7, integer=True))
+    low, high = ax.get_ylim()
+    ax.set_ylim(min(-10, low), max(60, high))
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color=GRID, linewidth=.65)
+    ax.axhline(0, color=MUTED, lw=1)
+    split = years.index.get_loc(oos_year)
+    ax.axvline(split - .5, color=MUTED, ls=(0, (3, 4)), lw=.95)
+    for group, label in [(x[:split], text("樣本內", "In sample")),
+                         (x[split:], text("樣本外", "Out of sample"))]:
+        ax.text(group.mean(), 1.015, label, transform=ax.get_xaxis_transform(),
+                color=MUTED, ha="center", fontsize=10)
+    note = text(
+        f"* {cutoff.year} 年僅計至 {cutoff.month} 月 {cutoff.day} 日，未年化。三組報酬均已扣除交易成本。",
+        f"* {cutoff.year} through {cutoff:%b} {cutoff.day}, unannualized. All returns are net of costs.",
+    )
+    fig.text(.037, .036, note, color=MUTED, fontsize=10)
+    return fig
+
+
 def render(plot, *args, **kwargs):
     """Use installed Traditional Chinese fonts, with English labels as a fallback."""
     with plt.rc_context({"font.family": ["DejaVu Sans"] + ([_CJK] if _CJK else []),

@@ -297,130 +297,100 @@
   \take{\hd{公告前交易（探索性）：}與尚未公布的營收驚喜呈正向關聯，但形成原因尚待確認。}
 \end{frame}
 
-% ---------- 7 策略（2 分鐘） [回測] ----------
+% ---------- 7 策略（1 分鐘） [回測] ----------
 \section{7　交易策略與回測}
 \begingroup
-% 共用表頭與欄寬，讓 7.2、7.4 的樣本內外績效可以直接對照。
-\newcommand{\strategyhead}[1]{%
-  \toprule
-  & \multicolumn{3}{c}{\hd{樣本內 2013–2020}} & \multicolumn{3}{c}{\hd{樣本外 2021–2026}}\\
-  \cmidrule(r){2-4}\cmidrule(l){5-7}
-  \hd{#1} & 年化報酬 & 夏普 & 最大回撤 & 年化報酬 & 夏普 & 最大回撤\\\midrule}
-\newcommand{\strategytable}[2]{%
-  \setlength{\tabcolsep}{3pt}%
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{4.63cm}rrrrrr@{}}
-    \strategyhead{#1}
+\newcommand{\talkintro}[1]{\vspace*{-0.23cm}{\fontsize{10.5}{14}\selectfont #1\par}\vspace{0.29cm}}
+\newcommand{\talktable}[2]{%
+  \begingroup\fontsize{10.5}{13}\selectfont\renewcommand{\arraystretch}{1.36}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{4.50cm}rrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\hd{樣本內 2013–2020}} & \multicolumn{2}{c}{\hd{樣本外 2021–2026}}\\
+    \cmidrule(r){2-3}\cmidrule(l){4-5}
+    \hd{#1} & 年化報酬 & 夏普比率 & 年化報酬 & 夏普比率\\\midrule
     #2
     \bottomrule
-  \end{tabular*}\par}
-\newcommand{\strategyid}[1]{\makebox[22pt][l]{#1}}
+  \end{tabular*}\par\endgroup
+  \vspace{0.08cm}}
 
-\renewcommand{\insertsectionhead}{7.2　交易策略與回測}
-\source{各策略只做多，已扣手續費、證交稅與單邊 0.10\% 滑價。等權股票池未扣成本。資料來源：TEJ，截至 2026/12/4。}
-\begin{frame}{延後進場或依法人買超篩選，都未能穩定改善績效}
-  \vspace*{-0.39cm}
-  {\fontsize{9}{11}\selectfont 四組皆要求營收驚喜 X ≥ 1，於指定交易日開盤買進，持有 20 個交易日。\par}
-  \vspace{0.18cm}
-  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.39}
-  \setlength{\aboverulesep}{1.7pt}\setlength{\belowrulesep}{1.7pt}
-  \strategytable{策略與進場條件}{
-    \hd{\strategyid{S1}公布後第 1 個交易日進場} & \hd{12.00\%} & \hd{0.97} & \hd{−30.88\%} & \hd{12.77\%} & \hd{0.77} & \hd{−26.21\%}\\
-    \strategyid{S2}公布後第 6 個交易日進場 & 11.98\% & 0.96 & −24.91\% & 7.06\% & 0.46 & −32.39\%\\
-    \strategyid{S3}S2 且法人同步（M > 0） & 6.90\% & 0.61 & −24.58\% & 8.63\% & 0.52 & −36.32\%\\
-    \strategyid{S4}S2 且法人未同步（M ≤ 0） & 11.92\% & 0.95 & −25.13\% & 6.46\% & 0.43 & −32.24\%\\\midrule
-    \m{等權股票池} & \m{12.36\%} & \m{0.95} & \m{−31.52\%} & \m{12.39\%} & \m{0.73} & \m{−29.61\%}\\
+\newcommand{\comparisons}[3]{%
+  \begingroup\fontsize{9.5}{11.5}\selectfont\renewcommand{\arraystretch}{#1}
+  \setlength{\tabcolsep}{2pt}\setlength{\aboverulesep}{1.6pt}\setlength{\belowrulesep}{1.6pt}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{4.05cm}rrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{\hd{樣本內 2013–2020}} & \multicolumn{3}{c}{\hd{樣本外 2021–2026}}\\
+    \cmidrule(r){2-3}\cmidrule(l){4-6}
+    \hd{#2} & 年化報酬 & 夏普比率 & 年化報酬 & 夏普比率 & 最大回撤\\\midrule
+    #3
+    \bottomrule
+  \end{tabular*}\par\endgroup}
+
+\renewcommand{\insertsectionhead}{7.1　共同回測規則}
+\source{資料來源：TEJ。手續費每邊 0.1425\%，滑價每邊 0.10\%，賣出另扣 0.30\% 證交稅。未模擬市場衝擊。}
+\begin{frame}{從統計結果到交易策略，營收驚喜能否轉化為實際報酬？}
+  \vspace*{-0.3cm}
+  {\fontsize{9.5}{13}\selectfont 只做多。各策略均以公司自身的歷史資料計算營收驚喜 X，避免使用當月尚未公布的資料。\par}
+  \vspace{0.21cm}
+  \begingroup\fontsize{9}{12}\selectfont\renewcommand{\arraystretch}{1.68}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+    \toprule
+    \hd{流動性} & 進場前 20 個交易日的每日成交金額中位數至少新臺幣 100 萬元。\\
+    \hd{每筆目標金額} & 前日收盤淨值除以 K。每筆最多 5\%，現金不足時按比例縮小。\\
+    \hd{資金份數 K} & 持有天數乘以過去最多 252 個交易日的日均訊號數，最低取 20。\\
+    \hd{買賣時點} & 開盤買進，持有期滿收盤賣出。買不到就取消，賣不掉則順延。\\
+    \bottomrule
+  \end{tabular*}\par\endgroup
+  \vspace{0.28cm}
+  {\fontsize{9.5}{13}\selectfont\hd{例}　日均 5 檔、持有 20 日，K 為 100。前日淨值 1,000 萬元，每筆目標為 10 萬元。\par}
+  \take{用 2013–2020 年的績效選策略，再以相同規則檢查 2021 年至 2026 年 12 月 4 日的表現。}
+\end{frame}
+
+\renewcommand{\insertsectionhead}{7.2　進場時機與法人篩選}
+\source{資料來源：TEJ，表 7-1。樣本外截至 2026 年 12 月 4 日。策略已扣交易成本，等權股票池未扣成本，也未設流動性門檻。}
+\begin{frame}{晚五個交易日買進，樣本外年化報酬從 12.77\% 降至 7.06\%}
+  \vspace*{-0.33cm}
+  {\fontsize{10}{13}\selectfont 四組都要求營收驚喜 X ≥ 1，持有 20 個交易日。S3 和 S4 依前五日法人買超強度 M 分組。\par}
+  \vspace{0.21cm}
+  \comparisons{1.30}{策略與進場條件}{
+    \hd{S1　公布後第 1 日買進} & 12.00\% & 0.97 & \hd{12.77\%} & \hd{0.77} & −26.21\%\\
+    S2　公布後第 6 日買進 & 11.98\% & 0.96 & \hd{7.06\%} & 0.46 & −32.39\%\\
+    S3　第 6 日，M > 0 & 6.90\% & 0.61 & 8.63\% & 0.52 & −36.32\%\\
+    S4　第 6 日，M ≤ 0 & 11.92\% & 0.95 & 6.46\% & 0.43 & −32.24\%\\\midrule
+    \m{等權股票池} & \m{12.36\%} & \m{0.95} & \m{12.39\%} & \m{0.73} & \m{−29.61\%}\\
   }
-  \endgroup
-  \take{樣本外，S1 年化報酬為 12.77\%，接近等權股票池的 12.39\%，高於 S2 至 S4。}
+  \take{同在第 6 日進場，法人同步組 S3 只在樣本外勝過 S2，最大回撤也較深。}
 \end{frame}
 
-\renewcommand{\insertsectionhead}{7.3　交易策略與回測}
-\source{六組皆於公布後首個交易日開盤買進。選定 S5 前已多次檢視樣本外結果，僅供歷史比較。資料來源：TEJ。}
-\begin{frame}{提高營收驚喜門檻後報酬上升，持有 40 日的回撤較淺}
-  \vspace*{-0.26cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.625\textwidth}
-      {\fontsize{9}{11}\selectfont\hd{年化報酬（\%）}\hfill
-       \fontsize{8}{10}\selectfont
-       {\color{rule}\rule{6.5pt}{6.5pt}} 樣本內\quad
-       {\color{navy}\rule{6.5pt}{6.5pt}} 樣本外\hspace{0.6cm}\par}
-      \vspace{0.22cm}
-      \begin{tikzpicture}
-        \begin{axis}[deck,scale only axis,width=8.25cm,height=3.08cm,
-          ybar=3pt,bar width=12pt,xmin=0.45,xmax=6.55,
-          xtick={1,2,3,4,5,6},xticklabels={X ≥ 1,X ≥ 1.5,X ≥ 2,X ≥ 1,X ≥ 1.5,X ≥ 2},
-          ymin=0,ymax=20,ytick={0,5,10,15,20},
-          axis lines*=left,y axis line style={draw=none},axis line style={rule,-},
-          ticklabel style={font=\fontsize{7.5}{9}\selectfont,color=ink},
-          nodes near coords,every node near coord/.append style={
-            font=\fontsize{7}{8}\selectfont,color=ink,inner sep=1.3pt,
-            /pgf/number format/fixed,/pgf/number format/fixed zerofill,
-            /pgf/number format/precision=1}]
-          \addplot[fill=rule,draw=none] coordinates {(1,12.00)(2,13.12)(3,14.28)(4,13.80)(5,14.84)(6,16.26)};
-          \addplot[fill=navy,draw=none] coordinates {(1,12.77)(2,15.91)(3,17.82)(4,14.50)(5,16.52)(6,17.80)};
-        \end{axis}
-        \foreach \pos/\days in {2.10/20,6.15/40}{
-          \node[anchor=north,inner sep=0pt,font=\fontsize{7.7}{9}\selectfont\bfseries]
-            at (\pos,-0.54) {\parbox{3.75cm}{\centering{\color{mute}\rule{\linewidth}{0.3pt}}\par 持有 \days\ 日}};
-        }
-      \end{tikzpicture}
-    \column{0.34\textwidth}
-      {\fontsize{9.5}{11}\selectfont\hd{X ≥ 2 的樣本外績效}\par}
-      \vspace{0.27cm}
-      \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.68}
-      \setlength{\tabcolsep}{2pt}
-      \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
-        \toprule
-        \hd{持有期} & \hd{20 日} & \hd{40 日}\\\midrule
-        年化報酬 & 17.82\% & \hd{17.80\%}\\
-        夏普比率 & 1.03 & \hd{1.12}\\
-        最大回撤 & −22.33\% & \hd{−19.51\%}\\
-        年化換手 & 8.78 倍 & \hd{4.09 倍}\\\bottomrule
-      \end{tabular*}\par\endgroup
-  \end{columns}
-  \vspace{-0.13cm}
-  \take{X ≥ 2 時，樣本外年化報酬僅差 0.02 個百分點。S5 持有 40 日，換手較少、回撤較淺。}
-\end{frame}
-
-\renewcommand{\insertsectionhead}{7.4　交易策略與回測}
-\source{動能計算不含公布日。信賴區間以月報酬配對抽樣，每 4 個月為一區塊，循環重抽 5,000 次。資料來源：TEJ。}
-\begin{frame}{加入動能篩選後，樣本外報酬提高，夏普比率下降}
-  \vspace*{-0.39cm}
-  {\fontsize{8.7}{11}\selectfont 以 S5（X ≥ 2、持有 40 日）為基準，依營收公布前 10 個交易日的累積報酬選股。\par}
-  \vspace{0.14cm}
-  \begingroup\fontsize{8.5}{11}\selectfont\renewcommand{\arraystretch}{1.14}
-  \setlength{\aboverulesep}{1pt}\setlength{\belowrulesep}{1pt}
-  \strategytable{策略與動能條件}{
-    \hd{\strategyid{S5}不加動能條件} & \hd{16.26\%} & \hd{1.43} & \hd{−26.13\%} & \hd{17.80\%} & \hd{1.12} & \hd{−19.51\%}\\
-    \strategyid{S6}個股報酬 > 0 & 21.28\% & 1.71 & −25.44\% & 17.92\% & 1.05 & −23.77\%\\
-    \strategyid{S7}個股報酬 > 等權股票池報酬 & 21.71\% & 1.59 & −26.96\% & 19.16\% & 1.09 & −23.53\%\\
+\renewcommand{\insertsectionhead}{7.3　營收驚喜門檻與持有期}
+\source{資料來源：TEJ，表 7-2（截至 2026/12/4）。}
+\begin{frame}{樣本內，S5 的年化報酬與夏普比率都最高}
+  \vspace*{-0.35cm}
+  {\fontsize{10}{13}\selectfont 六組都在公布後第 1 日買進。依樣本內績效選出 S5，門檻 X ≥ 2，持有 40 日。\par}
+  \vspace{0.17cm}
+  \comparisons{1.16}{持有期與營收驚喜門檻}{
+    \makebox[3.7em][l]{20 日}X ≥ 1（S1） & 12.00\% & 0.97 & 12.77\% & 0.77 & −26.21\%\\
+    \makebox[3.7em][l]{}X ≥ 1.5 & 13.12\% & 1.05 & 15.91\% & 0.93 & −24.53\%\\
+    \makebox[3.7em][l]{}X ≥ 2 & 14.28\% & 1.12 & 17.82\% & 1.03 & −22.33\%\\\midrule
+    \makebox[3.7em][l]{40 日}X ≥ 1 & 13.80\% & 1.33 & 14.50\% & 1.00 & −21.71\%\\
+    \makebox[3.7em][l]{}X ≥ 1.5 & 14.84\% & 1.38 & 16.52\% & 1.07 & −19.40\%\\
+    \makebox[3.7em][l]{}\hd{X ≥ 2（S5）} & \hd{16.26\%} & \hd{1.43} & \hd{17.80\%} & \hd{1.12} & \hd{−19.51\%}\\
   }
-  \endgroup
-  \vspace{0.13cm}
-  \begingroup\fontsize{8.3}{10}\selectfont
-  \hd{樣本外年化報酬差距與 95\% 信賴區間（百分點）}\hfill
-  \hd{報酬差距}\makebox[100pt][r]{\hd{95\% 信賴區間}}\par
-  \begin{tikzpicture}
-    \begin{axis}[width=180pt,height=29pt,scale only axis,
-      xmin=-6,xmax=6,ymin=0,ymax=2,xtick={-6,-3,0,3,6},ytick=\empty,
-      xticklabels={−6,−3,0,+3,+6},xticklabel style={font=\fontsize{7}{8}\selectfont,color=mute},
-      axis line style={draw=none},tick style={draw=none},xmajorgrids,grid style={rule,line width=0.3pt},
-      extra x ticks={0},extra x tick labels={},extra x tick style={grid style={mute,dashed}},
-      clip=false]
-      % 樣本外年化報酬差距與信賴區間上下界（百分點）。
-      \addplot[only marks,mark=*,mark size=1.8pt,navy,
-        error bars/.cd,x dir=both,x explicit,error bar style={line width=0.9pt},error mark options={mark size=2.3pt,line width=0.8pt,rotate=90}]
-        coordinates {(0.12,1.5) += (5.51,0) -= (4.74,0)
-                     (1.36,0.5) += (4.14,0) -= (3.73,0)};
-      \node[anchor=west,inner sep=0pt] at (axis cs:-10.2,1.5) {S6 − S5};
-      \node[anchor=west,inner sep=0pt] at (axis cs:-10.2,0.5) {S7 − S5};
-      \node[anchor=east,inner sep=0pt] at (axis cs:16.75,1.5) {\hd{+0.12}\makebox[100pt][r]{［−4.62，+5.63］}};
-      \node[anchor=east,inner sep=0pt] at (axis cs:16.75,0.5) {\hd{+1.36}\makebox[100pt][r]{［−2.37，+5.50］}};
-    \end{axis}
-  \end{tikzpicture}\par
-  \endgroup
-  \take{兩組報酬差距的信賴區間都包含零，尚無法確認動能篩選能穩定提高報酬。}
+  \take{S5 的樣本內年化報酬與夏普比率均為六組最高，因此選為後續策略比較的基準。}
 \end{frame}
+
+\renewcommand{\insertsectionhead}{7.4　公布前動能}
+\source{資料來源：TEJ，表 7-3 與圖 7-3b（截至 2026/12/4）。}
+\begin{frame}{樣本內，S7 的年化報酬最高，S6 的夏普比率最高}
+  \talkintro{在 S5 的基礎上，依營收公布前 10 個交易日的個股累積報酬選股。}
+  \talktable{動能條件}{
+    S5　不加動能條件 & 16.26\% & 1.43 & 17.80\% & \hd{1.12}\\
+    S6　報酬為正 & 21.28\% & \hd{1.71} & 17.92\% & 1.05\\
+    S7　報酬高於等權股票池 & \hd{21.71\%} & 1.59 & 19.16\% & 1.09\\
+  }
+  \take{樣本外，兩種動能策略的夏普比率都低於 S5。提高營收驚喜門檻的效果較穩定。}
+\end{frame}
+
 \endgroup
 
 % ---------- 9 結論（2 分鐘） ----------

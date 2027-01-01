@@ -162,48 +162,79 @@
 
 % ---------- 4 資料（1.5 分鐘） ----------
 \section{4　資料與變數}
-\source{資料來源：TEJ 與公開資訊觀測站，本研究整理。迴歸觀察值為變數齊全的事件。}
-\begin{frame}{樣本涵蓋 165 個營收月份，並以 2021 年以後作為樣本外}
-  \begin{tabular}{@{}L{2.4cm}L{4.6cm}>{\raggedleft\arraybackslash}p{2cm}>{\raggedleft\arraybackslash}p{3.6cm}@{}}
+\begingroup
+\renewcommand{\insertsectionhead}{4.1　資料來源與樣本篩選}
+\source{資料來源：TEJ、公開資訊觀測站，表 4-3、表 4-4。股價與法人資料截至 2026 年 12 月 4 日。}
+\begin{frame}{主迴歸涵蓋 165 個營收月份，共 251,404 筆事件}
+  \vspace*{-0.27cm}
+  每家公司每個營收月算一筆事件。樣本涵蓋上市櫃股票，排除金融股與存託憑證。\par
+  \vspace{0.23cm}
+  \begingroup\renewcommand{\arraystretch}{1.46}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
     \toprule
-    \hd{期間} & \hd{營收月份} & \hd{月數} & \hd{迴歸觀察值}\\\midrule
+    \hd{樣本} & \hd{營收月份} & \hd{月數} & \hd{事件數}\\\midrule
     樣本內 & 2013/01–2020/12 & 96 & 134,571\\
     樣本外 & 2021/01–2026/09 & 69 & 116,833\\\midrule
-    合計 & 2013/01–2026/09 & 165 & 251,404\\\bottomrule
-  \end{tabular}
-  \vspace{0.4cm}
-  \begin{itemize}\setlength{\itemsep}{0.16cm}
-    \item \hd{股票池：}上市櫃普通股，排除金融業與存託憑證，包含已下市公司
-    \item \hd{起點為 2013 年：}TEJ 的實際營收公布日自此才完整；改用法定期限會產生前視偏誤
-    \item \hd{控制變數：}市值、淨值市價比、動能、前月報酬與產業，只使用公布日前已知的資料
-  \end{itemize}
+    \hd{合計} & 2013/01–2026/09 & \hd{165} & \hd{251,404}\\\bottomrule
+  \end{tabular*}\par\endgroup
+  \vspace{0.28cm}
+  {\fontsize{9.5}{13}\selectfont
+  274,635 筆事件符合公布日條件。主迴歸要求變數齊全，每月至少有 100 筆有效事件。\par}
+  \take{各公司公布時間不同。我們以實際公布日為準，限營收月底後 1 至 40 天內。}
 \end{frame}
 
-\source{M > 0 表示三類法人的買超強度都高於各自的歷史平均，不等於三者都淨買超。自營商買賣超包含避險交易。}
-\begin{frame}{X、M、Y 的衡量期間依序錯開，避免把股價上漲誤認為法人推升}
-  \centering
-  \begin{tikzpicture}[x=1cm,y=1cm,font=\fontsize{8}{11}\selectfont]
-    \fill[navy] (0,0) rectangle (2.1,0.62);
-    \fill[black!60] (2.25,0) rectangle (5.55,0.62);
-    \filldraw[fill=white,draw=black,line width=0.8pt] (5.7,0.014) rectangle (13.7,0.606);
-    \node[white] at (1.05,0.31) {\bfseries X 營收公布};
-    \node[white] at (3.9,0.31) {\bfseries M 法人同步買超};
-    \node[black] at (9.7,0.31) {\bfseries Y 後續報酬};
-    \node[mute] at (1.05,-0.3) {公布日};
-    \node[mute] at (3.9,-0.3) {第 1–5 個交易日};
-    \node[mute] at (9.7,-0.3) {第 6 日開盤買進，第 25 日收盤賣出};
-  \end{tikzpicture}\par\vspace{0.3cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.47\textwidth}
-      \hd{營收驚喜 X}
-      \[X=\frac{\text{本月年增率}-\text{過去 12 個月平均}}{\text{過去 12 個月標準差}}\]
-      {\fontsize{8.5}{13}\selectfont 和公司自己的平常水準相比。例如本月 25\%，過去平均 10\%、標準差 10\%，則 X = 1.5。\par}
-    \column{0.47\textwidth}
-      \hd{法人同步買超 M}
-      \[M=\min\left(z_{\text{外資}},\,z_{\text{投信}},\,z_{\text{自營商}}\right)\]
-      {\fontsize{8.5}{13}\selectfont z 為五日買超強度與過去 120 日相比的標準化分數。取最小值，三家都偏強時 M 才會高。\par}
-  \end{columns}
+\renewcommand{\insertsectionhead}{4.2　事件時序與營收驚喜}
+\source{資料來源：TEJ，表 4-1。主分析將同月營收年增率按第 1 與第 99 百分位縮尾，過去 12 個月至少須有 6 筆有效值。}
+\begin{frame}{營收公布後，先觀察 5 個交易日的法人動向，再算 20 日報酬}
+  \vspace*{-0.05cm}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm,font=\fontsize{9}{12}\selectfont]
+    \fill[navy] (0,0) rectangle (2.55,0.72);
+    \fill[black!60] (2.70,0) rectangle (6.65,0.72);
+    \filldraw[fill=white,draw=black,line width=0.8pt] (6.80,0.014) rectangle (14.10,0.706);
+    \node[white] at (1.275,0.36) {\bfseries X 營收驚喜};
+    \node[white] at (4.675,0.36) {\bfseries M 法人同步買超};
+    \node[black] at (10.45,0.36) {\bfseries Y 後續報酬};
+    \node[mute] at (1.275,-0.36) {實際公布日};
+    \node[mute] at (4.675,-0.36) {第 1 至 5 個交易日};
+    \node[mute] at (10.45,-0.36) {第 6 個交易日開盤至第 25 個交易日收盤};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.20cm}
+  \hd{營收驚喜 X}　當月營收年增率比這家公司過去一年的平均高出幾個標準差？\par
+  \vspace{0.10cm}
+  {\fontsize{12}{15}\selectfont
+  \[
+     X = \frac{\text{當月營收年增率} - \text{前 12 個月平均年增率}}
+              {\text{前 12 個月年增率的標準差}}
+  \]}
+  \vspace{-0.05cm}
+  \take{\hd{例}　當月年增率 25\%，過去平均 10\%，標準差 10 個百分點，則 $X=1.5$。}
 \end{frame}
+
+\renewcommand{\insertsectionhead}{4.3　法人同步買超指標}
+\source{資料來源：TEJ，主迴歸樣本。原始 M 大於零的事件共 16,523 筆，其中 5,170 筆至少有一類法人的五日買超強度為負。}
+\begin{frame}{三類法人的買超強度都高於各自的平均，M 才大於零}
+  \vspace*{-0.26cm}
+  對同一檔股票，分別比較外資、投信與自營商這次和過去的買超強度。\par
+  \vspace{0.26cm}
+  \begingroup\renewcommand{\arraystretch}{1.65}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+    \toprule
+    \hd{每日強度} & 當日淨買超張數除以前 20 個交易日的平均成交量（千股）。\\
+    \hd{五日合計} & 加總公布後第 1 至第 5 個交易日的每日強度。\\
+    \hd{標準化} & 與前 120 個交易日的滾動五日合計相比，算出各類法人的 $z$ 分數。\\
+    \bottomrule
+  \end{tabular*}\par\endgroup
+  \vspace{0.06cm}
+  {\fontsize{12}{14}\selectfont
+  \[
+    M=\min\bigl(z_{\text{外資}},\, z_{\text{投信}},\, z_{\text{自營商}}\bigr)
+  \]}
+  \vspace{-0.20cm}
+  \take{在原始 $M>0$ 的事件中，\hd{31.3\%} 仍有一類法人的五日買超強度為負。}
+\end{frame}
+\endgroup
 
 % ---------- 5 方法（2 分鐘） ----------
 \section{5　研究方法}

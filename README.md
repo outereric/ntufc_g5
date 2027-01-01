@@ -2,7 +2,9 @@
 
 **Revenue Surprises and Institutional Co-Buying: Information Signal or Crowded Trade? Evidence from the Taiwan Stock Market.**
 
-This NTU FinTech project tests whether monthly revenue surprises predict
+This is **Group Five’s** final project for the **NTU FinTech Club**.
+
+We test whether monthly revenue surprises predict
 stock returns in Taiwan and whether institutional co-buying helps explain
 those returns.
 

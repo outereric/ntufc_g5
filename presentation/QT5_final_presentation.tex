@@ -96,30 +96,16 @@
 % ---------- 2 文獻（2 分鐘） ----------
 \section{2　文獻回顧}
 \source{完整書目見書面報告。}
-\begin{frame}{文獻回顧：營收驚喜與羊群行為}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.47\textwidth}
-      \hd{營收驚喜}\par\vspace{0.08cm}{\color{teal}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
-      \begin{itemize}\setlength{\itemsep}{0.18cm}
-        \item \hd{Bernard \& Thomas (1989)}\\
-              盈餘公告後，股價持續朝驚喜方向漂移（PEAD）
-        \item \hd{Jegadeesh \& Livnat (2006)}\\
-              控制盈餘驚喜後，營收驚喜仍有額外預測力
-        \item \hd{Chen \& Yu (2022)}\\
-              台灣月營收驚喜可預測盈餘驚喜，季報前股價同向漂移
-      \end{itemize}
-    \column{0.47\textwidth}
-      \hd{羊群行為}\par\vspace{0.08cm}{\color{rust}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
-      \begin{itemize}\setlength{\itemsep}{0.18cm}
-        \item \hd{陳柔君等人 (2022)}\\
-              三大法人公布月營收前，已依未預期營收調整持股
-        \item \hd{Sias (2004)}\\
-              法人可能從彼此交易推斷資訊，形成同步買賣
-        \item \hd{Hsieh (2013)}\\
-              台灣法人集中買進的股票，後續報酬可能較高
-      \end{itemize}
-  \end{columns}
-  \take{\hd{本研究的延伸：}以 2013–2026 年資料檢驗營收驚喜與法人同步買超的關係。}
+\begin{frame}{營收消息會延遲反映在股價，台灣的月營收也有相同證據}
+  \begin{tabular}{@{}L{4.6cm}L{9.1cm}@{}}
+    \toprule
+    \hd{文獻} & \hd{主要發現}\\\midrule
+    Fama (1970)；Bernard \& Thomas (1989) & 公開資訊應迅速反映，但盈餘公告後仍有沿驚喜方向漂移（PEAD）\\
+    Jegadeesh \& Livnat (2006) & 控制盈餘驚喜後，營收驚喜仍有額外的預測力\\
+    Chen \& Yu (2022) & 台灣月營收驚喜可預測盈餘驚喜，季報前股價同向漂移\\
+    陳柔君等人 (2022) & 三大法人在月營收公布前，已依未預期營收調整持股\\\bottomrule
+  \end{tabular}
+  \take{\hd{本研究的延伸：}以 2013–2026 年資料重新檢驗，並估計法人買超傳遞了多少效果。}
 \end{frame}
 
 \begin{frame}{法人同買可能代表資訊，也可能代表擁擠，兩者的預測相反}
@@ -267,7 +253,7 @@
     H4 間接效果 a×b & 0.0004 \m{(0.34)} & 1.000 & −0.0030 \m{(−2.53)} & \dn{未獲支持}\\
     H5 大型股減小型股 & −0.0009 \m{(−0.28)} & 1.000 & −0.0198 \m{(−3.25)} & \dn{未獲支持}\\\bottomrule
   \end{tabular}
-  \take{間接效果只占總效果的 \textbf{0.06\%}，95\% 信賴區間為 −0.3\% 至 0.4\%。並非樣本不足所致。}
+  \take{間接效果占總效果：樣本內 0.06\%（95\% CI −0.3\% 至 0.4\%）、樣本外 −0.57\%；平均 Rank IC：樣本內 0.061、樣本外 0.042。}
 \end{frame}
 
 \source{每月依 X 分五組、依 M 分三組，兩者各自獨立分組；第 6–25 日平均報酬，樣本內。資料來源：TEJ，本研究整理。}
@@ -307,6 +293,7 @@
       \hd{也不足以認定擁擠}\par\vspace{0.1cm}
       負向關係只出現在樣本外，沒有延續到第 26–65 日，也未直接衡量持股集中度。
   \end{columns}
+  \take{\hd{公告前交易（探索性）：}與尚未公布的營收驚喜呈正向關聯，但形成原因尚待確認。}
 \end{frame}
 
 % ---------- 7 策略（2 分鐘） [回測] ----------
@@ -457,7 +444,7 @@
         \item 未衡量持股集中度與大額委託的衝擊
       \end{itemize}
   \end{columns}
-  \take{\hd{下一步：}以新增月份驗證 S5、直接衡量持股集中度，並納入法人在營收公布前的買賣。}
+  \take{\hd{下一步：}以新增月份驗證 S5，直接衡量持股集中度，並釐清公告前法人交易與營收驚喜正向關聯的形成原因。}
 \end{frame}
 
 % ---------- 備用投影片 ----------

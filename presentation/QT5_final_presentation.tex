@@ -308,24 +308,24 @@
 \end{frame}
 
 \source{係數 b：營收驚喜相同時，M 高一個標準差的報酬差異（百分點）；第三列的 M 為三家是否皆淨買超（0/1）。後兩列屬探索性分析。}
-\begin{frame}{法人買超的預測方向不穩定，資訊與擁擠兩種解釋都缺乏證據}
+\begin{frame}{拉長期間或換個算法，法人買超的預測力仍不穩定}
   \begin{tabular}{@{}L{6.4cm}>{\raggedleft\arraybackslash}p{3.1cm}>{\raggedleft\arraybackslash}p{3.1cm}@{}}
     \toprule
     \hd{設定} & \hd{樣本內 b} & \hd{樣本外 b}\\\midrule
     主要檢定：第 6–25 日 & −0.005 \m{(−0.23)} & \dn{−0.108} \m{(−3.87)}\\
     延長觀察：第 26–65 日 & −0.047 \m{(−1.36)} & 0.062 \m{(1.22)}\\
-    改變定義：三家皆淨買超 & \up{0.090} \m{(2.74)} & 0.029 \m{(0.64)}\\\bottomrule
+    換個算法：三家皆淨買超 & \up{0.090} \m{(2.74)} & 0.029 \m{(0.64)}\\\bottomrule
   \end{tabular}
   \par\vspace{0.55cm}
   \begin{columns}[T,onlytextwidth]
     \column{0.47\textwidth}
-      \hd{不支持資訊訊號}\par\vspace{0.1cm}
-      主要檢定的 b 沒有顯著為正；改變定義後的正值，在樣本外也沒有延續。
+      \hd{沒有穩定的正向關係}\par\vspace{0.1cm}
+      主要檢定的 b 沒有顯著為正；換個算法後，樣本內為正，樣本外則不顯著。
     \column{0.47\textwidth}
-      \hd{也不足以認定擁擠}\par\vspace{0.1cm}
-      負向關係只出現在樣本外，沒有延續到第 26–65 日，也未直接衡量持股集中度。
+      \hd{也沒有穩定的負向關係}\par\vspace{0.1cm}
+      負向關係只出現在樣本外的第 6–25 日；到了第 26–65 日，兩期都不顯著。
   \end{columns}
-  \take{\hd{公告前交易（探索性）：}與尚未公布的營收驚喜呈正向關聯，但形成原因尚待確認。}
+  \take{\hd{另外發現（探索性）：}營收驚喜較大的公司，法人在公布前就已買得略多，但原因無法確認。}
 \end{frame}
 
 % ---------- 7 策略（1 分鐘） [回測] ----------
@@ -434,7 +434,7 @@
       \begin{enumerate}\setlength{\itemsep}{0.2cm}
         \item 驚喜每高一個標準差，第 6–25 日報酬高 0.58（樣本內）與 0.52（樣本外）個百分點
         \item 在本研究的定義下，法人同步買超沒有傳遞或增強這個效果
-        \item 資訊訊號與交易擁擠，目前都缺乏足夠證據
+        \item 等法人買超再進場，沒有穩定改善績效
       \end{enumerate}
     \column{0.47\textwidth}
       \hd{限制}\par\vspace{0.08cm}{\color{rust}\rule{\linewidth}{1.2pt}}\par\vspace{0.12cm}
